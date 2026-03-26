@@ -1,0 +1,1661 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Tofino EV Trip Planner — May 3-7, 2026</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --accent:#0e7c6b;--accent-dk:#065f56;--accent-lt:#e8f5f1;
+  --bg:#f5f7f9;--card:#fff;--border:#e2e8f0;--muted:#64748b;--dark:#1a202c;
+  --red:#ef4444;--green:#22c55e;--blue:#6366f1;--cyan:#0891b2;--amber:#f59e0b;
+  --pink:#ec4899;--purple:#a855f7;--teal:#14b8a6;
+  --font:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;
+  --radius:10px;
+}
+html{font-size:15px;-webkit-text-size-adjust:100%}
+body{font-family:var(--font);background:var(--bg);color:var(--dark);min-height:100vh;-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-decoration:none;font-weight:600}
+a:hover{text-decoration:underline}
+button{font-family:var(--font);cursor:pointer}
+input,select,textarea{font-family:var(--font);font-size:.9rem}
+
+/* Header */
+.hdr{background:linear-gradient(135deg,var(--accent-dk),var(--accent));padding:0;position:sticky;top:0;z-index:100}
+.hdr-credit{background:rgba(0,0,0,.2);text-align:center;padding:4px 16px;font-size:.62rem;color:#a7f3d0;letter-spacing:1.2px;font-weight:600;text-transform:uppercase}
+.hdr-main{padding:10px 16px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+.hdr-left{display:flex;align-items:center;gap:10px}
+.hdr-logo{width:42px;height:42px;flex-shrink:0}
+.hdr-title{color:#fff;font-weight:800;font-size:1.05rem}
+.hdr-sub{color:#a7f3d0;font-size:.7rem}
+.btn-dl{background:rgba(255,255,255,.15);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:6px;padding:6px 14px;font-size:.75rem;font-weight:600;display:flex;align-items:center;gap:6px;transition:background .2s}
+.btn-dl:hover{background:rgba(255,255,255,.3)}
+.hdr-btns{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.btn-save{background:#22c55e;color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:6px;padding:6px 14px;font-size:.75rem;font-weight:700;display:flex;align-items:center;gap:6px;transition:all .2s;position:relative}
+.btn-save:hover{background:#16a34a}
+.btn-save.has-changes{animation:pulse-save 1.5s ease infinite}
+.btn-save .save-dot{width:8px;height:8px;border-radius:50%;background:#fbbf24;display:none;flex-shrink:0}
+.btn-save.has-changes .save-dot{display:block;animation:blink-dot 1s ease infinite}
+.btn-save.saved{background:#065f46}
+@keyframes pulse-save{0%,100%{box-shadow:0 0 0 0 rgba(34,197,94,.4)}50%{box-shadow:0 0 0 8px rgba(34,197,94,0)}}
+@keyframes blink-dot{0%,100%{opacity:1}50%{opacity:.3}}
+.save-banner{display:none;background:#065f46;color:#a7f3d0;text-align:center;padding:6px 14px;font-size:.75rem;font-weight:600;border-bottom:1px solid rgba(255,255,255,.1)}
+.save-banner.show{display:block;animation:slide-down .3s ease}
+@keyframes slide-down{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:translateY(0)}}
+
+/* Tab bar */
+.tabs{display:flex;background:var(--card);border-bottom:1px solid var(--border);overflow-x:auto;position:sticky;top:72px;z-index:99;-webkit-overflow-scrolling:touch}
+.tab-btn{flex:1;min-width:56px;padding:10px 4px;border:none;background:transparent;color:var(--muted);font-weight:500;font-size:.68rem;display:flex;flex-direction:column;align-items:center;gap:2px;border-bottom:3px solid transparent;transition:all .15s}
+.tab-btn.active{color:var(--accent);font-weight:700;border-bottom-color:var(--accent)}
+.tab-btn .ico{font-size:1.1rem}
+
+/* Content */
+.content{padding:14px;max-width:740px;margin:0 auto}
+.section{display:none}.section.active{display:block}
+
+/* Cards */
+.card{background:var(--card);border-radius:var(--radius);border:1px solid var(--border);overflow:hidden;margin-bottom:12px}
+.card-head{padding:12px 16px;border-bottom:1px solid var(--border);font-weight:700;font-size:.9rem;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px}
+.card-body{padding:14px 16px}
+
+/* Gradient hero */
+.hero{background:linear-gradient(135deg,var(--accent),var(--accent-dk));border-radius:var(--radius);padding:22px;color:#fff;margin-bottom:14px}
+.hero-tag{font-size:.65rem;text-transform:uppercase;letter-spacing:2px;opacity:.7;margin-bottom:6px}
+.hero h2{font-size:1.25rem;font-weight:800;line-height:1.3;margin:0}
+.hero-meta{display:flex;gap:14px;margin-top:12px;flex-wrap:wrap;font-size:.8rem}
+
+/* Badges */
+.badge{display:inline-block;padding:2px 8px;border-radius:4px;font-size:.7rem;font-weight:700}
+.badge-green{background:#dcfce7;color:#166534}
+.badge-amber{background:#fef3c7;color:#92400e}
+.badge-blue{background:#dbeafe;color:#1e40af}
+.badge-pink{background:#fce7f3;color:#9d174d}
+
+/* Buttons */
+.btn{border:none;border-radius:6px;padding:8px 16px;font-size:.85rem;font-weight:600;transition:opacity .15s}
+.btn:hover{opacity:.85}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-danger{background:var(--red);color:#fff}
+.btn-secondary{background:#f1f5f9;color:var(--dark)}
+.btn-sm{padding:4px 10px;font-size:.75rem}
+.btn-block{width:100%;text-align:center}
+
+/* Day pills */
+.day-pills{display:flex;gap:6px;margin-bottom:14px;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch}
+.day-pill{padding:8px 14px;border-radius:8px;border:1px solid var(--border);background:var(--card);color:var(--dark);font-weight:600;font-size:.82rem;white-space:nowrap;transition:all .15s}
+.day-pill.active{border-color:var(--accent);background:var(--accent);color:#fff}
+
+/* Timeline */
+.tl-item{display:flex;gap:12px;padding:13px 16px;border-bottom:1px solid var(--border)}
+.tl-item:last-child{border-bottom:none}
+.tl-dot-col{display:flex;flex-direction:column;align-items:center;flex-shrink:0}
+.tl-dot{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.9rem;color:#fff;flex-shrink:0}
+.tl-line{width:2px;flex:1;background:var(--border);margin-top:4px}
+.tl-content{flex:1;min-width:0}
+.tl-time{font-size:.75rem;font-weight:700}
+.tl-title{font-weight:700;font-size:.9rem;margin-top:2px}
+.tl-desc{font-size:.82rem;color:var(--muted);margin-top:4px;line-height:1.5}
+.tl-links{margin-top:6px;display:flex;gap:10px;flex-wrap:wrap;font-size:.78rem}
+.tl-actions{display:flex;gap:4px;flex-shrink:0}
+.tl-actions button{background:none;border:none;font-size:.95rem;padding:2px}
+
+/* Critic list */
+.cr-item{display:flex;gap:12px;padding:12px 16px;border-bottom:1px solid var(--border);align-items:flex-start}
+.cr-item:last-child{border-bottom:none}
+.cr-num{width:28px;height:28px;border-radius:50%;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-size:.75rem;font-weight:800;flex-shrink:0}
+.cr-body{flex:1;min-width:0}
+.cr-name{font-weight:700;font-size:.9rem}
+.cr-cat{background:#f1f5f9;color:var(--muted);padding:1px 8px;border-radius:4px;font-size:.68rem;margin-left:6px}
+.cr-why{font-size:.82rem;color:var(--muted);margin-top:4px}
+.cr-meta{margin-top:6px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:.78rem}
+
+/* Map embed */
+.map-wrap{position:relative;width:100%;padding-bottom:56%;background:#e2e8f0;border-radius:0}
+.map-wrap iframe{position:absolute;top:0;left:0;width:100%;height:100%;border:none}
+.map-stop{padding:8px 12px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;font-size:.82rem}
+.map-stop:last-child{border-bottom:none}
+.map-num{width:22px;height:22px;border-radius:50%;color:#fff;display:flex;align-items:center;justify-content:center;font-size:.68rem;font-weight:800;flex-shrink:0}
+
+/* EV row */
+.ev-row{padding:10px 12px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
+.ev-row:last-child{border-bottom:none}
+
+/* Reservation highlight */
+.res-box{background:#fefce8;border-radius:var(--radius);border:1px solid #fde047;padding:14px 16px;margin-bottom:12px}
+
+/* Ferry cards grid */
+.ferry-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:12px;margin-bottom:12px}
+
+/* Forms */
+.form-group{margin-bottom:12px}
+.form-label{display:block;font-size:.72rem;font-weight:600;color:var(--muted);margin-bottom:4px;text-transform:uppercase;letter-spacing:.5px}
+.form-input{width:100%;padding:8px 12px;border:1px solid var(--border);border-radius:6px;font-size:.88rem}
+.form-input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(14,124,107,.12)}
+textarea.form-input{min-height:60px;resize:vertical}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
+/* Modal */
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:200;display:flex;align-items:center;justify-content:center;padding:16px}
+.modal{background:var(--card);border-radius:12px;width:100%;max-width:480px;max-height:85vh;overflow:auto;box-shadow:0 12px 40px rgba(0,0,0,.2)}
+.modal-head{padding:14px 20px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center}
+.modal-head h3{font-size:1rem;font-weight:700}
+.modal-close{background:none;border:none;font-size:1.2rem;color:var(--muted)}
+.modal-body{padding:20px}
+
+/* Toast */
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--dark);color:#fff;padding:10px 24px;border-radius:8px;font-size:.85rem;z-index:9999;box-shadow:0 4px 12px rgba(0,0,0,.2);opacity:0;transition:opacity .3s;pointer-events:none}
+.toast.show{opacity:1}
+
+/* Modify */
+.mod-item{padding:12px;border:1px solid var(--border);border-radius:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.mod-item-info{flex:1;min-width:180px}
+.mod-item-title{font-weight:600;font-size:.85rem}
+.mod-item-desc{font-size:.78rem;color:var(--muted);margin-top:2px}
+.mod-item-actions{display:flex;gap:6px}
+
+/* Responsive */
+@media(max-width:480px){
+  .hero h2{font-size:1.1rem}
+  .hero-meta{font-size:.75rem;gap:10px}
+  .content{padding:10px}
+  .form-row{grid-template-columns:1fr}
+  .ferry-grid{grid-template-columns:1fr}
+  .hdr{padding:10px 12px}
+}
+
+/* Drag & Drop */
+.drag-list{list-style:none;padding:0;margin:0}
+.drag-item{padding:9px 12px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;font-size:.82rem;background:var(--card);transition:transform .15s,box-shadow .15s;user-select:none;-webkit-user-select:none;position:relative}
+.drag-item:last-child{border-bottom:none}
+.drag-handle{cursor:grab;font-size:1rem;color:var(--muted);flex-shrink:0;padding:4px;touch-action:none;-webkit-touch-callout:none}
+.drag-handle:active{cursor:grabbing}
+.drag-item.dragging{opacity:.85;box-shadow:0 6px 20px rgba(0,0,0,.18);z-index:50;border-radius:8px;transform:scale(1.02)}
+.drag-item.drag-over-above{border-top:3px solid var(--accent);padding-top:6px}
+.drag-item.drag-over-below{border-bottom:3px solid var(--accent);padding-bottom:6px}
+.drag-placeholder{background:var(--accent-lt);border:2px dashed var(--accent);border-radius:6px;min-height:42px;margin:2px 0;transition:all .15s}
+.sort-bar{display:flex;justify-content:space-between;align-items:center;padding:8px 16px;background:#f8fafc;border-bottom:1px solid var(--border);font-size:.78rem;flex-wrap:wrap;gap:6px}
+.sort-bar .sort-info{color:var(--muted);display:flex;align-items:center;gap:5px}
+.sort-bar .sort-info svg{width:14px;height:14px}
+.btn-sort{background:var(--accent-lt);color:var(--accent);border:1px solid var(--accent);border-radius:5px;padding:4px 10px;font-size:.72rem;font-weight:700;transition:all .15s}
+.btn-sort:hover{background:var(--accent);color:#fff}
+.btn-sort.active{background:var(--accent);color:#fff}
+.route-header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px}
+.drag-hint{font-size:.7rem;color:var(--muted);padding:6px 12px;text-align:center;background:#f8fafc;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:center;gap:5px}
+.drag-hint svg{width:13px;height:13px;flex-shrink:0}
+
+/* Trails & Walks */
+.trail-card{background:var(--card);border-radius:var(--radius);border:1px solid var(--border);overflow:hidden;margin-bottom:14px;transition:box-shadow .2s}
+.trail-card:hover{box-shadow:0 2px 12px rgba(0,0,0,.06)}
+.trail-top{padding:14px 16px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap}
+.trail-name{font-weight:800;font-size:1rem;color:var(--dark)}
+.trail-loc{font-size:.78rem;color:var(--muted);margin-top:3px}
+.trail-badges{display:flex;gap:5px;flex-wrap:wrap;margin-top:8px}
+.trail-badge{display:inline-flex;align-items:center;gap:3px;padding:3px 9px;border-radius:5px;font-size:.68rem;font-weight:700}
+.trail-badge-easy{background:#dcfce7;color:#166534}
+.trail-badge-moderate{background:#fef3c7;color:#92400e}
+.trail-badge-hard{background:#fee2e2;color:#991b1b}
+.trail-badge-info{background:#dbeafe;color:#1e40af}
+.trail-badge-surface{background:#f3e8ff;color:#6b21a8}
+.trail-badge-time{background:#f0fdf4;color:#065f46}
+.trail-desc{padding:0 16px 10px;font-size:.85rem;color:var(--dark);line-height:1.6}
+.trail-senior{margin:0 16px 12px;padding:10px 14px;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;font-size:.8rem;line-height:1.5}
+.trail-senior-title{font-weight:700;color:#92400e;font-size:.72rem;text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px;display:flex;align-items:center;gap:5px}
+.trail-links{padding:8px 16px 14px;display:flex;gap:10px;flex-wrap:wrap;font-size:.8rem;border-top:1px solid var(--border)}
+.trail-links a{font-size:.8rem}
+.trail-actions-bar{display:flex;gap:4px;flex-shrink:0}
+.trail-actions-bar button{background:none;border:none;font-size:1rem;padding:2px;cursor:pointer}
+.trail-filter{display:flex;gap:6px;margin-bottom:14px;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch}
+.trail-filter-btn{padding:7px 13px;border-radius:8px;border:1px solid var(--border);background:var(--card);color:var(--dark);font-weight:600;font-size:.78rem;white-space:nowrap;cursor:pointer;transition:all .15s}
+.trail-filter-btn.active{border-color:var(--accent);background:var(--accent);color:#fff}
+
+/* Print */
+@media print{
+  .hdr,.tabs,.btn-dl,.tl-actions,.btn,.modal-bg,.toast{display:none!important}
+  .section{display:block!important}
+  .card{break-inside:avoid}
+}
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<div class="hdr">
+  <div class="hdr-credit">Produced by D. Chan in 2026</div>
+  <div class="hdr-main">
+    <div class="hdr-left">
+      <svg class="hdr-logo" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#0ea5e9"/><stop offset="100%" stop-color="#a7f3d0"/></linearGradient>
+          <linearGradient id="mtn" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#065f46"/><stop offset="100%" stop-color="#0e7c6b"/></linearGradient>
+        </defs>
+        <circle cx="60" cy="60" r="56" fill="url(#sky)" stroke="#fff" stroke-width="3"/>
+        <!-- Mountains -->
+        <polygon points="10,85 38,40 55,62 70,35 95,70 110,85" fill="url(#mtn)" opacity=".9"/>
+        <polygon points="20,85 50,50 65,68 85,42 110,85" fill="#0d9488" opacity=".6"/>
+        <!-- Road -->
+        <path d="M25,95 Q45,72 60,78 Q75,84 95,65" stroke="#fbbf24" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-dasharray="1,0"/>
+        <path d="M25,95 Q45,72 60,78 Q75,84 95,65" stroke="#fff" stroke-width="1" fill="none" stroke-linecap="round" stroke-dasharray="4,4"/>
+        <!-- EV car -->
+        <rect x="54" y="72" width="16" height="9" rx="3" fill="#fff"/>
+        <rect x="56" y="69" width="12" height="5" rx="2" fill="#e0f2fe"/>
+        <circle cx="58" cy="82" r="2.5" fill="#334155"/><circle cx="66" cy="82" r="2.5" fill="#334155"/>
+        <text x="60" y="79" text-anchor="middle" font-size="5" font-weight="bold" fill="#0e7c6b">EV</text>
+        <!-- Trees -->
+        <polygon points="15,82 18,68 21,82" fill="#065f46"/><polygon points="100,72 103,60 106,72" fill="#065f46"/>
+        <polygon points="12,85 15,74 18,85" fill="#0d9488"/><polygon points="97,78 100,66 103,78" fill="#0d9488"/>
+        <!-- Sun -->
+        <circle cx="92" cy="25" r="10" fill="#fbbf24" opacity=".85"/>
+        <circle cx="92" cy="25" r="13" fill="none" stroke="#fbbf24" stroke-width="1" opacity=".3"/>
+        <!-- Ocean waves -->
+        <path d="M8,98 Q20,93 32,98 Q44,103 56,98 Q68,93 80,98 Q92,103 104,98 Q110,95 114,98" stroke="#fff" stroke-width="2" fill="none" opacity=".6" stroke-linecap="round"/>
+        <path d="M5,104 Q18,99 30,104 Q42,109 54,104 Q66,99 78,104 Q90,109 102,104 Q112,99 118,104" stroke="#fff" stroke-width="1.5" fill="none" opacity=".35" stroke-linecap="round"/>
+        <!-- Text arc -->
+        <text x="60" y="116" text-anchor="middle" font-size="8.5" font-weight="800" fill="#fff" font-family="sans-serif" letter-spacing="1">TOFINO  2026</text>
+      </svg>
+      <div>
+        <div class="hdr-title">Tofino EV Trip Planner</div>
+        <div class="hdr-sub">May 3–7, 2026 · Family with Seniors</div>
+      </div>
+    </div>
+    <div class="hdr-btns">
+      <button class="btn-save" id="btnSave" onclick="saveHTMLFile()" title="Save all edits to a new HTML file">
+        <span class="save-dot"></span>💾 Save
+      </button>
+      <button class="btn-dl" onclick="generatePDF()">📥 PDF</button>
+    </div>
+  </div>
+</div>
+<div class="save-banner" id="saveBanner"></div>
+
+<!-- Tab bar -->
+<div class="tabs" id="tabBar">
+  <button class="tab-btn active" data-tab="overview"><span class="ico">📋</span>Overview</button>
+  <button class="tab-btn" data-tab="itinerary"><span class="ico">📅</span>Itinerary</button>
+  <button class="tab-btn" data-tab="map"><span class="ico">🗺️</span>Map</button>
+  <button class="tab-btn" data-tab="trails"><span class="ico">🥾</span>Trails</button>
+  <button class="tab-btn" data-tab="critics"><span class="ico">⭐</span>Critic's Pick</button>
+  <button class="tab-btn" data-tab="modify"><span class="ico">✏️</span>Modify</button>
+</div>
+
+<!-- Content -->
+<div class="content">
+  <div id="sec-overview" class="section active"></div>
+  <div id="sec-itinerary" class="section"></div>
+  <div id="sec-map" class="section"></div>
+  <div id="sec-trails" class="section"></div>
+  <div id="sec-critics" class="section"></div>
+  <div id="sec-modify" class="section"></div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<!-- Modal container -->
+<div id="modalContainer"></div>
+
+<script>
+// ════════════════════════════════════════════════════════════════════════════
+// DATA
+// ════════════════════════════════════════════════════════════════════════════
+/*DATA_START*/
+const DATA = {
+  trip:{
+    title:"Richmond \u2192 Tofino EV Family Road Trip",
+    dates:"May 3\u20137, 2026",vehicle:"Electric Vehicle",travelers:"Family with Seniors",
+    accommodation:{
+      name:"Pacific Sands Beach Resort",address:"1421 Pacific Rim Hwy, Tofino, BC V0R 2Z0",
+      lat:49.1066474,lng:-125.8729171,phone:"+1 250-725-3322",rating:4.7,
+      checkIn:"May 3, 2026",checkOut:"May 7, 2026",nights:4,
+      mapLink:"https://www.google.com/maps/search/?api=1&query=49.1066474,-125.8729171"
+    }
+  },
+  ferries:{
+    outbound:{route:"Horseshoe Bay \u2192 Departure Bay (Nanaimo)",date:"May 3, 2026",depart:"8:35 AM",arrive:"10:15 AM",duration:"1h 40m",
+      from:{name:"Horseshoe Bay Ferry Terminal",lat:49.3758409,lng:-123.2714467,pid:"ChIJsyDKRvZrhlQRnki1bpzDcyc"},
+      to:{name:"Departure Bay Ferry Terminal",lat:49.1917,lng:-123.9538,pid:"ChIJ1XlIWhuhiFQRtVDfy19MZzM"}},
+    ret:{route:"Duke Point (Nanaimo) \u2192 Tsawwassen",date:"May 7, 2026",depart:"3:15 PM",arrive:"5:15 PM",duration:"2h 00m",
+      from:{name:"Duke Point Ferry Terminal",lat:49.1619879,lng:-123.89193,pid:"ChIJp8JkO8qmiFQRDRt0vc8Nb0I"},
+      to:{name:"Tsawwassen Ferry Terminal",lat:49.0073,lng:-123.1301,pid:"ChIJawH7vrTlhVQRfiNk1Mz_-dw"}}
+  },
+  evCharging:[
+    {id:"ev1",name:"Tesla Supercharger \u2013 Nanaimo Woodgrove",address:"6631 N Island Hwy, Nanaimo",lat:49.23790,lng:-124.05472,rating:4.7,speed:"150kW",network:"Tesla",pid:"ChIJk_NFoM-YiFQR1KYEjssyIX4",note:"NACS connector; Starbucks & mall adjacent"},
+    {id:"ev2",name:"Electrify Canada \u2013 Nanaimo",address:"4585 Uplands Dr, Nanaimo",lat:49.21989,lng:-124.03051,rating:3.1,speed:"Up to 150kW",network:"Electrify Canada",pid:"ChIJT9FMa6-YiFQR9OaKlzIJFQE",note:"CCS; multiple stalls"},
+    {id:"ev3",name:"BC Hydro \u2013 Qualicum Beach",address:"133 Fern Rd W, Qualicum Beach",lat:49.34625,lng:-124.44352,rating:4.6,speed:"50kW",network:"BC Hydro",pid:"ChIJUYoms9WPiFQR6h6wOzFmzA0",note:"Near Qualicum Foods; great mid-route top-up"},
+    {id:"ev4",name:"BC Hydro \u2013 Port Alberni",address:"3455 Johnston Rd, Port Alberni",lat:49.26747,lng:-124.78365,rating:3.4,speed:"50kW",network:"BC Hydro",pid:"ChIJ4xVDn_P3iFQRSfZ09CcVuJI",note:"Critical stop before mountain pass to Tofino"},
+    {id:"ev5",name:"Swtch Charging \u2013 Tofino",address:"1119 Pacific Rim Hwy, Tofino",lat:49.13090,lng:-125.90021,rating:2.6,speed:"125kW",network:"Swtch",pid:"ChIJNQC016-QiVQRlJh1afRS69E",note:"Best Western lot; DC fast chargers"},
+    {id:"ev6",name:"FLO Charging \u2013 Tofino Village",address:"140 First St, Tofino",lat:49.15335,lng:-125.90743,network:"FLO",pid:"ChIJ1TH-qS2XiVQRWjC2YtG1y7s",note:"Level 2 in town centre; overnight top-up"}
+  ],
+  itinerary:[
+    {day:1,date:"May 3 (Sat)",title:"Richmond \u2192 Ferry \u2192 Nanaimo \u2192 Tofino",segments:[
+      {id:"d1s1",time:"6:30 AM",type:"drive",title:"Depart Richmond",desc:"Drive to Horseshoe Bay Ferry Terminal (~45 min). Arrive by 7:35 AM for 8:35 AM sailing.",lat:49.1666,lng:-123.1336},
+      {id:"d1s2",time:"8:35\u201310:15 AM",type:"ferry",title:"BC Ferries: Horseshoe Bay \u2192 Departure Bay",desc:"Relax on board. Grab coffee at Pacific Buffet. Enjoy Howe Sound views.",lat:49.3758409,lng:-123.2714467,pid:"ChIJsyDKRvZrhlQRnki1bpzDcyc"},
+      {id:"d1s3",time:"10:30 AM",type:"ev",title:"\u26a1 Charge at Tesla Supercharger, Nanaimo",desc:"Top up at Woodgrove area. 150kW fast charge \u2013 ~25 min to 80%. Walk to Starbucks or mall.",lat:49.23790,lng:-124.05472,pid:"ChIJk_NFoM-YiFQR1KYEjssyIX4"},
+      {id:"d1s4",time:"11:15 AM",type:"poi",title:"\ud83d\udc10 Goats on the Roof \u2013 Coombs",desc:"Iconic Vancouver Island stop! Browse the market, see goats on the sod roof. Great bakery, ice cream, local goods. Senior-friendly flat ground.",lat:49.30519,lng:-124.42367,pid:"ChIJaUL77V2OiFQRBJWeqxTakIw"},
+      {id:"d1s5",time:"12:30 PM",type:"poi",title:"\ud83c\udf32 Cathedral Grove (MacMillan Provincial Park)",desc:"Walk among 800-year-old Douglas firs. Boardwalk loop is flat and senior-accessible (~45 min). Two trails on either side of Hwy 4.",lat:49.2912975,lng:-124.6628119,pid:"ChIJdRwjCo_0iFQRQNobj-q5HHk"},
+      {id:"d1s6",time:"1:30 PM",type:"ev",title:"\u26a1 Charge at BC Hydro \u2013 Port Alberni",desc:"Top up before the mountain pass. 50kW charger. ~30 min charge. Grab lunch nearby.",lat:49.26747,lng:-124.78365,pid:"ChIJ4xVDn_P3iFQRSfZ09CcVuJI"},
+      {id:"d1s7",time:"2:30 PM",type:"poi",title:"\ud83d\udcf8 Kennedy Lake Lookout",desc:"Stunning panoramic views of Vancouver Island's largest lake. Quick stop \u2013 great photo op.",lat:49.07543,lng:-125.46943,pid:"ChIJOeEo8XQLiVQR6rrhR66XdZI"},
+      {id:"d1s8",time:"3:30 PM",type:"stay",title:"\ud83c\udfe8 Arrive at Pacific Sands Beach Resort",desc:"Check in and settle. Explore Cox Bay Beach right at the resort. Relax and unwind.",lat:49.1066474,lng:-125.8729171,pid:"ChIJM6XyOxaaiVQRNK19pqRTBpE"},
+      {id:"d1s9",time:"6:00 PM",type:"dining",title:"\ud83c\udf7d\ufe0f Dinner \u2013 Wildside Grill",desc:"Casual outdoor dining. Fresh seafood burgers, fish tacos, chowder. Great for families. Budget-friendly.",lat:49.12703,lng:-125.89366,pid:"ChIJMWJnAqaQiVQRhSOgclOHDcg"},
+      {id:"d1s10",time:"8:00 PM",type:"stay",title:"\ud83c\udfe8 Return to Pacific Sands Beach Resort",desc:"Drive back to the resort. Evening stroll on Cox Bay Beach or relax by the fireplace.",lat:49.1066474,lng:-125.8729171,pid:"ChIJM6XyOxaaiVQRNK19pqRTBpE"}
+    ]},
+    {day:2,date:"May 4 (Sun)",title:"Tofino Exploration Day",segments:[
+      {id:"d2s0",time:"7:30 AM",type:"stay",title:"\ud83c\udfe8 Depart Pacific Sands Beach Resort",desc:"Start the day from the resort. ~10 min drive into Tofino village.",lat:49.1066474,lng:-125.8729171,pid:"ChIJM6XyOxaaiVQRNK19pqRTBpE"},
+      {id:"d2s1",time:"8:00 AM",type:"beverage",title:"\u2615 Rhino Coffee House",desc:"Famous maple bacon donuts and strong coffee. Cozy spot in Tofino village.",lat:49.15267,lng:-125.90359,pid:"ChIJm_z4CTKXiVQRdq0RIyce69c"},
+      {id:"d2s2",time:"9:30 AM",type:"activity",title:"\ud83c\udfd6\ufe0f Chesterman Beach Walk",desc:"Gorgeous sandy beach walk. Flat and easy for seniors. Watch surfers and collect shells.",lat:49.12067,lng:-125.89695,pid:"ChIJ39dVsqCQiVQRX5iBnx1924E"},
+      {id:"d2s3",time:"11:00 AM",type:"poi",title:"\ud83c\udfa8 Roy Henry Vickers Gallery",desc:"Stunning Indigenous art gallery in a traditional longhouse. Free admission.",lat:49.15311,lng:-125.90636,pid:"ChIJnw7Ppi2XiVQR-cOIOwE4P1U"},
+      {id:"d2s4",time:"12:30 PM",type:"dining",title:"\ud83c\udf2e Tacofino (Original Food Truck)",desc:"The legendary food truck! Famous fish tacos and burritos. Outdoor seating.",lat:49.12662,lng:-125.89241,pid:"ChIJb9L5HKaQiVQRrjXAJdxIqBQ"},
+      {id:"d2s5",time:"2:00 PM",type:"activity",title:"\ud83c\udf3f Naa\u2019Waya\u2019Sum Gardens (Botanical Gardens)",desc:"Coastal rainforest gardens with boardwalks. Farm animals, beachfront paths. Senior-friendly.",lat:49.13314,lng:-125.89046,pid:"ChIJb0ifZ7KQiVQRzED_KGbXnyQ"},
+      {id:"d2s6",time:"4:00 PM",type:"beverage",title:"\ud83c\udf7a Tofino Brewing Co.",desc:"Local craft brewery with tasting room. Try the Kelp Stout. Warm pretzels from food truck.",lat:49.13930,lng:-125.89123,pid:"ChIJyzthr7SQiVQRmNgwOuBA1-A"},
+      {id:"d2s6b",time:"5:30 PM",type:"stay",title:"\ud83c\udfe8 Return to Pacific Sands Beach Resort",desc:"Head back to resort to freshen up before dinner reservation.",lat:49.1066474,lng:-125.8729171,pid:"ChIJM6XyOxaaiVQRNK19pqRTBpE"},
+      {id:"d2s7",time:"7:15 PM",type:"dining",title:"\ud83c\udf77 Wolf in the Fog \u2b50 RESERVED",desc:"Award-winning restaurant. Creative West Coast cuisine, craft cocktails. Prix fixe menu. Sunset patio.",lat:49.15218,lng:-125.90250,pid:"ChIJU_76CzKXiVQR8Qcm3Lg_Km4",reserved:true},
+      {id:"d2s8",time:"9:30 PM",type:"stay",title:"\ud83c\udfe8 Return to Pacific Sands Beach Resort",desc:"Short drive back to resort. End the day with ocean sounds.",lat:49.1066474,lng:-125.8729171,pid:"ChIJM6XyOxaaiVQRNK19pqRTBpE"}
+    ]},
+    {day:3,date:"May 5 (Mon)",title:"Pacific Rim & Ucluelet Day Trip",segments:[
+      {id:"d3s0",time:"8:00 AM",type:"stay",title:"\ud83c\udfe8 Depart Pacific Sands Beach Resort",desc:"Start the day from the resort. Head south along Hwy 4.",lat:49.1066474,lng:-125.8729171,pid:"ChIJM6XyOxaaiVQRNK19pqRTBpE"},
+      {id:"d3s1",time:"8:30 AM",type:"beverage",title:"\u2615 Tofitian Cafe",desc:"Cozy local coffee shop. Fresh pastries, smoked cheddar muffins, great drip coffee.",lat:49.12696,lng:-125.89390,pid:"ChIJMWJnAqaQiVQRmRoj9RcggGg"},
+      {id:"d3s2",time:"9:30 AM",type:"activity",title:"\ud83c\udf0a Long Beach Walk",desc:"16 km of unbroken sandy beach in Pacific Rim National Reserve. Easy flat walking.",lat:49.06886,lng:-125.75383,pid:"ChIJ0RknLLqeiVQRz34FkgVBhhA"},
+      {id:"d3s3",time:"11:00 AM",type:"poi",title:"\ud83c\udfdb\ufe0f Kwisitis Visitor Centre",desc:"Parks Canada interpretive centre. Nuu-chah-nulth First Nations culture. Top floor ocean views.",lat:49.01319,lng:-125.67438,pid:"ChIJm27V7PV1iVQRaw5BWT4Weg8"},
+      {id:"d3s4",time:"12:00 PM",type:"activity",title:"\ud83c\udf27\ufe0f Rainforest Trail",desc:"Two 1 km boardwalk loops through ancient rainforest. Note: stairs may challenge seniors; loop A easier.",lat:49.04124,lng:-125.68113,pid:"ChIJ02N3KE-eiVQRzuC1yg-JIvM"},
+      {id:"d3s5",time:"1:30 PM",type:"activity",title:"\ud83d\udc19 Ucluelet Aquarium",desc:"Charming catch-and-release aquarium. Touch tanks, local marine life. Great for all ages.",lat:48.94330,lng:-125.54588,pid:"ChIJ2zEfRr1ziVQR9__EjbKXo4U"},
+      {id:"d3s6",time:"3:00 PM",type:"activity",title:"\ud83e\udd7e Wild Pacific Trail (Lighthouse Loop)",desc:"2.6 km coastal trail with dramatic ocean views. Benches along the way. ~1.5 hours.",lat:48.9244994,lng:-125.5372930,pid:"ChIJvVVYhexziVQRg-He9Hpksss"},
+      {id:"d3s7",time:"5:00 PM",type:"drive",title:"Drive back to Pacific Sands",desc:"40 min scenic drive along Hwy 4 back to resort.",lat:49.1066474,lng:-125.8729171,pid:"ChIJM6XyOxaaiVQRNK19pqRTBpE"},
+      {id:"d3s8",time:"6:30 PM",type:"dining",title:"\ud83c\udf7d\ufe0f Shelter Restaurant",desc:"Waterfront dining on Tofino harbour. Great chowder, fish & chips, fireplace patio.",lat:49.15067,lng:-125.89517,pid:"ChIJMdYQ1DOXiVQRcsGgGKSvDbk"},
+      {id:"d3s9",time:"8:30 PM",type:"stay",title:"\ud83c\udfe8 Return to Pacific Sands Beach Resort",desc:"Drive back to resort for the evening.",lat:49.1066474,lng:-125.8729171,pid:"ChIJM6XyOxaaiVQRNK19pqRTBpE"}
+    ]},
+    {day:4,date:"May 6 (Tue)",title:"Tofino Leisure Day",segments:[
+      {id:"d4s0",time:"8:00 AM",type:"stay",title:"\ud83c\udfe8 Depart Pacific Sands Beach Resort",desc:"Start the day from the resort.",lat:49.1066474,lng:-125.8729171,pid:"ChIJM6XyOxaaiVQRNK19pqRTBpE"},
+      {id:"d4s1",time:"8:30 AM",type:"beverage",title:"\u2615 Rhino Coffee House",desc:"Return for those donuts! Try the London Fog or a sour cream donut.",lat:49.15267,lng:-125.90359,pid:"ChIJm_z4CTKXiVQRdq0RIyce69c"},
+      {id:"d4s2",time:"10:00 AM",type:"activity",title:"\ud83c\udf3f Tofino Village Walking Tour",desc:"Stroll through downtown Tofino. Browse galleries, boutique shops, and the waterfront boardwalk. Stop at Chocolate Tofino for artisan treats. Flat, paved, senior-friendly.",lat:49.15280,lng:-125.90600},
+      {id:"d4s3",time:"1:30 PM",type:"dining",title:"\ud83d\udc1f Big Daddy\u2019s Fish Fry",desc:"Best fish & chips in Tofino per locals. Fresh lingcod and halibut. Outdoor covered seating.",lat:49.15242,lng:-125.90416,pid:"ChIJsQisCTKXiVQRFHr_V1hMXcg"},
+      {id:"d4s4",time:"3:00 PM",type:"activity",title:"\ud83c\udfd6\ufe0f Cox Bay Beach",desc:"Beautiful beach steps from Pacific Sands. Relax, watch surfers. Easy flat access from resort.",lat:49.1017135,lng:-125.8733386,pid:"ChIJUZ8mpj-aiVQR39uNPUyaEO4"},
+      {id:"d4s5",time:"4:30 PM",type:"ev",title:"\u26a1 Top up at Swtch Charging \u2013 Tofino",desc:"Charge for return journey. 125kW DC fast; ~30 min to 80%. Best Western lot.",lat:49.13090,lng:-125.90021,pid:"ChIJNQC016-QiVQRlJh1afRS69E"},
+      {id:"d4s6",time:"5:30 PM",type:"activity",title:"\ud83c\udf05 Tonquin Beach Sunset Walk",desc:"Short forested trail to a hidden beach. Stunning sunset views. ~15 min walk in.",lat:49.14559,lng:-125.91335},
+      {id:"d4s6b",time:"6:30 PM",type:"stay",title:"\ud83c\udfe8 Return to Pacific Sands Beach Resort",desc:"Freshen up before dinner reservation at The Schooner.",lat:49.1066474,lng:-125.8729171,pid:"ChIJM6XyOxaaiVQRNK19pqRTBpE"},
+      {id:"d4s7",time:"7:15 PM",type:"dining",title:"\ud83c\udf7d\ufe0f The Schooner Restaurant \u2b50 RESERVED",desc:"Classic Tofino fine dining since 1949. Legendary seafood, steaks, Titanic Caesar.",lat:49.15280,lng:-125.90691,pid:"ChIJ6TSeCS2XiVQRvN44wH1PNWQ",reserved:true},
+      {id:"d4s8",time:"9:30 PM",type:"stay",title:"\ud83c\udfe8 Return to Pacific Sands Beach Resort",desc:"Final evening at the resort. Pack for tomorrow's departure.",lat:49.1066474,lng:-125.8729171,pid:"ChIJM6XyOxaaiVQRNK19pqRTBpE"}
+    ]},
+    {day:5,date:"May 7 (Wed)",title:"Tofino \u2192 Nanaimo \u2192 Ferry \u2192 Home",segments:[
+      {id:"d5s0",time:"7:30 AM",type:"stay",title:"\ud83c\udfe8 Depart Pacific Sands Beach Resort",desc:"Check out. Load the EV and begin the journey home.",lat:49.1066474,lng:-125.8729171,pid:"ChIJM6XyOxaaiVQRNK19pqRTBpE"},
+      {id:"d5s1",time:"8:00 AM",type:"beverage",title:"\u2615 Tofitian Cafe",desc:"Quick coffee and pastry for the road.",lat:49.12696,lng:-125.89390,pid:"ChIJMWJnAqaQiVQRmRoj9RcggGg"},
+      {id:"d5s2",time:"9:00 AM",type:"drive",title:"Drive east on Hwy 4",desc:"Begin the 3-hour drive back to Nanaimo via Hwy 4.",lat:49.1066474,lng:-125.8729171},
+      {id:"d5s3",time:"10:00 AM",type:"poi",title:"\ud83c\udf0a Sproat Lake Provincial Park",desc:"Quick stop to see petroglyphs and the lake. Easy walking path to viewing deck.",lat:49.29487,lng:-124.93273,pid:"ChIJ_b4oVRlYiFQRwkU76fjrbb8"},
+      {id:"d5s4",time:"10:45 AM",type:"ev",title:"\u26a1 Charge at BC Hydro \u2013 Port Alberni",desc:"Top up for drive to Duke Point. 50kW; ~25 min.",lat:49.26747,lng:-124.78365,pid:"ChIJ4xVDn_P3iFQRSfZ09CcVuJI"},
+      {id:"d5s5",time:"11:30 AM",type:"dining",title:"\ud83c\udf7d\ufe0f Lunch at Coombs",desc:"Return to Goats on the Roof for casual lunch. Deli sandwiches, donuts, browsing.",lat:49.30519,lng:-124.42367,pid:"ChIJaUL77V2OiFQRBJWeqxTakIw"},
+      {id:"d5s6",time:"1:00 PM",type:"drive",title:"Drive to Duke Point Ferry Terminal",desc:"~1 hour drive south via Hwy 19. Arrive by 2:15 PM for 3:15 PM sailing.",lat:49.1619879,lng:-123.89193,pid:"ChIJp8JkO8qmiFQRDRt0vc8Nb0I"},
+      {id:"d5s7",time:"3:15\u20135:15 PM",type:"ferry",title:"BC Ferries: Duke Point \u2192 Tsawwassen",desc:"2-hour sailing. Last chance for island views. Relax and reflect on the trip.",lat:49.1619879,lng:-123.89193,pid:"ChIJp8JkO8qmiFQRDRt0vc8Nb0I"},
+      {id:"d5s8",time:"5:45 PM",type:"drive",title:"Drive Tsawwassen \u2192 Richmond",desc:"~30 min drive home via Hwy 17 and Hwy 99. Welcome home!",lat:49.0073,lng:-123.1301}
+    ]}
+  ],
+  critics:{
+    dining:[
+      {id:"cr1",name:"Wolf in the Fog",cat:"Fine Dining",why:"Award-winning; best West Coast tasting menu",rating:4.4,price:"$$$",lat:49.15218,lng:-125.90250,pid:"ChIJU_76CzKXiVQR8Qcm3Lg_Km4"},
+      {id:"cr2",name:"The Schooner Restaurant",cat:"Seafood/Steak",why:"Tofino's oldest restaurant; legendary seafood",rating:4.5,price:"$$",lat:49.15280,lng:-125.90691,pid:"ChIJ6TSeCS2XiVQRvN44wH1PNWQ"},
+      {id:"cr3",name:"Shelter Restaurant",cat:"Casual Fine",why:"Harbour-front; great chowder & happy hour",rating:4.5,price:"$$",lat:49.15067,lng:-125.89517,pid:"ChIJMdYQ1DOXiVQRcsGgGKSvDbk"},
+      {id:"cr4",name:"SoBo Restaurant",cat:"West Coast",why:"Family-owned; fish tacos & seafood chowder",rating:4.2,price:"$$",lat:49.15180,lng:-125.90776,pid:"ChIJ9-3bQS2XiVQR1_kxjyXZtXQ"},
+      {id:"cr5",name:"Big Daddy\u2019s Fish Fry",cat:"Fish & Chips",why:"Best fish & chips per locals; fresh halibut",rating:4.5,price:"$$",lat:49.15242,lng:-125.90416,pid:"ChIJsQisCTKXiVQRFHr_V1hMXcg"},
+      {id:"cr6",name:"Tacofino",cat:"Food Truck",why:"Legendary original food truck; fish tacos",rating:4.5,price:"$$",lat:49.12662,lng:-125.89241,pid:"ChIJb9L5HKaQiVQRrjXAJdxIqBQ"},
+      {id:"cr7",name:"Wildside Grill",cat:"Casual",why:"Great burgers, chowder; budget-friendly",rating:4.6,price:"$",lat:49.12703,lng:-125.89366,pid:"ChIJMWJnAqaQiVQRhSOgclOHDcg"},
+      {id:"cr8",name:"Old Country Market Deli",cat:"Market",why:"Coombs icon; sandwiches, donuts, baked goods",rating:4.5,price:"$",lat:49.30519,lng:-124.42367,pid:"ChIJaUL77V2OiFQRBJWeqxTakIw"},
+      {id:"cr9",name:"Surfside Grill (Pacific Sands)",cat:"Resort Dining",why:"On-site at Pacific Sands; quick bites",rating:4.0,price:"$$",lat:49.1066474,lng:-125.8729171},
+      {id:"cr10",name:"Tofino Brewing Co. Food Truck",cat:"Brewery Eats",why:"Warm pretzels and snacks paired with craft beer",rating:4.7,price:"$",lat:49.13930,lng:-125.89123,pid:"ChIJyzthr7SQiVQRmNgwOuBA1-A"},
+      {id:"cr11",name:"Darwin Caf\u00e9 (Botanical Gardens)",cat:"Caf\u00e9",why:"Eco-friendly caf\u00e9; hummus, pastries, tea",rating:4.3,price:"$",lat:49.13314,lng:-125.89046},
+      {id:"cr12",name:"Pacific Sands Beach Shack",cat:"Resort Casual",why:"Steps from the beach; seafood options",rating:4.2,price:"$$",lat:49.1066474,lng:-125.8729171},
+      {id:"cr13",name:"Wickaninnish Restaurant",cat:"Fine Dining",why:"Oceanfront; dramatic storm watching views",rating:4.3,price:"$$$",lat:49.0341,lng:-125.6892},
+      {id:"cr14",name:"Breakers Deli",cat:"Deli/Casual",why:"Great sandwiches, soups, local favorite",rating:4.3,price:"$",lat:49.15300,lng:-125.90600},
+      {id:"cr15",name:"Tough City Sushi",cat:"Japanese",why:"Fresh sushi with Pacific catch; casual",rating:4.2,price:"$$",lat:49.15250,lng:-125.90500}
+    ],
+    beverage:[
+      {id:"bv1",name:"Rhino Coffee House",cat:"Coffee",why:"Maple bacon donuts & strong espresso",rating:4.3,lat:49.15267,lng:-125.90359,pid:"ChIJm_z4CTKXiVQRdq0RIyce69c"},
+      {id:"bv2",name:"Tofitian Cafe",cat:"Coffee",why:"Fresh pastries; local favorite",rating:4.3,lat:49.12696,lng:-125.89390,pid:"ChIJMWJnAqaQiVQRmRoj9RcggGg"},
+      {id:"bv3",name:"Tofino Brewing Co.",cat:"Brewery",why:"Kelp Stout, Spruce Tree Ale; tasting flights",rating:4.7,lat:49.13930,lng:-125.89123,pid:"ChIJyzthr7SQiVQRmNgwOuBA1-A"},
+      {id:"bv4",name:"Shelter \u2013 Happy Hour",cat:"Bar",why:"Waterfront cocktails; great sunset spot",rating:4.5,lat:49.15067,lng:-125.89517,pid:"ChIJMdYQ1DOXiVQRcsGgGKSvDbk"},
+      {id:"bv5",name:"Wolf in the Fog Bar",cat:"Cocktails",why:"Creative craft cocktails; Supercharger is a must",rating:4.4,lat:49.15218,lng:-125.90250,pid:"ChIJU_76CzKXiVQR8Qcm3Lg_Km4"},
+      {id:"bv6",name:"Darwin Caf\u00e9",cat:"Tea/Coffee",why:"Eco-caf\u00e9 at Botanical Gardens; herbal teas",rating:4.3,lat:49.13314,lng:-125.89046},
+      {id:"bv7",name:"Chocolate Tofino",cat:"Hot Chocolate",why:"Artisan chocolate & gelato; rich hot cocoa",rating:4.6,lat:49.15280,lng:-125.90550},
+      {id:"bv8",name:"SoBo Juice Bar",cat:"Juice/Smoothie",why:"Fresh pressed juices; healthy options",rating:4.2,lat:49.15180,lng:-125.90776},
+      {id:"bv9",name:"Common Loaf Bakery",cat:"Bakery/Coffee",why:"Organic pastries; local institution since 1980",rating:4.3,lat:49.15300,lng:-125.90600},
+      {id:"bv10",name:"Picnic Food Truck (at Brewery)",cat:"Beverage Pairing",why:"Pair craft beer with fresh food",rating:4.5,lat:49.13930,lng:-125.89123},
+      {id:"bv11",name:"Starbucks \u2013 Nanaimo Woodgrove",cat:"Chain Coffee",why:"Convenient while EV charges at Tesla SC",rating:4.0,lat:49.23790,lng:-124.05472},
+      {id:"bv12",name:"Schooner Bar",cat:"Pub",why:"Classic cocktails; warm maritime feel",rating:4.5,lat:49.15280,lng:-125.90691},
+      {id:"bv13",name:"Ice House Oyster Bar",cat:"Bar",why:"Fresh oysters & cold beer",rating:4.3,lat:49.15200,lng:-125.89550},
+      {id:"bv14",name:"Coombs Country Candy",cat:"Treats",why:"Fresh fudge & candy alongside Goats on the Roof",rating:4.5,lat:49.30519,lng:-124.42367},
+      {id:"bv15",name:"Wildside Tofino Kombucha",cat:"Kombucha",why:"Local craft kombucha on tap at Wildside Grill",rating:4.5,lat:49.12703,lng:-125.89366}
+    ],
+    poi:[
+      {id:"poi1",name:"Cathedral Grove",cat:"Nature",why:"800-year-old trees; flat boardwalk; must-see",rating:4.8,lat:49.2912975,lng:-124.6628119,pid:"ChIJdRwjCo_0iFQRQNobj-q5HHk"},
+      {id:"poi2",name:"Goats on the Roof \u2013 Coombs",cat:"Attraction",why:"Iconic market with goats; bakery & shops",rating:4.5,lat:49.30519,lng:-124.42367,pid:"ChIJaUL77V2OiFQRBJWeqxTakIw"},
+      {id:"poi3",name:"Kennedy Lake Lookout",cat:"Viewpoint",why:"Panoramic lake views; quick roadside stop",rating:4.4,lat:49.07543,lng:-125.46943,pid:"ChIJOeEo8XQLiVQR6rrhR66XdZI"},
+      {id:"poi4",name:"Roy Henry Vickers Gallery",cat:"Art",why:"Indigenous art in a longhouse; free entry",rating:4.7,lat:49.15311,lng:-125.90636,pid:"ChIJnw7Ppi2XiVQR-cOIOwE4P1U"},
+      {id:"poi5",name:"Kwisitis Visitor Centre",cat:"Culture",why:"First Nations history & Pacific Rim ecology",rating:4.4,lat:49.01319,lng:-125.67438,pid:"ChIJm27V7PV1iVQRaw5BWT4Weg8"},
+      {id:"poi6",name:"Ucluelet Aquarium",cat:"Marine",why:"Catch-and-release; touch tanks; all ages",rating:4.7,lat:48.94330,lng:-125.54588,pid:"ChIJ2zEfRr1ziVQR9__EjbKXo4U"},
+      {id:"poi7",name:"Naa\u2019Waya\u2019Sum Gardens",cat:"Garden",why:"Rainforest boardwalks; farm animals; caf\u00e9",rating:4.4,lat:49.13314,lng:-125.89046,pid:"ChIJb0ifZ7KQiVQRzED_KGbXnyQ"},
+      {id:"poi8",name:"Sproat Lake Provincial Park",cat:"Nature",why:"Petroglyphs; beautiful lake; easy paths",rating:4.6,lat:49.29487,lng:-124.93273,pid:"ChIJ_b4oVRlYiFQRwkU76fjrbb8"},
+      {id:"poi9",name:"Wickaninnish Beach",cat:"Beach",why:"Wide sandy beach; amazing sunsets; easy access",rating:4.9,lat:49.03417,lng:-125.69293,pid:"ChIJyb-ujj2eiVQRT9OU1rXCiZg"},
+      {id:"poi10",name:"Tofino Village Downtown",cat:"Town",why:"Shops, galleries, waterfront; walkable",rating:4.5,lat:49.15300,lng:-125.90600},
+      {id:"poi11",name:"Qualicum Beach Boardwalk",cat:"Town",why:"Charming beachside town; en-route stop",rating:4.5,lat:49.34794,lng:-124.44167},
+      {id:"poi12",name:"Eagle Aerie Gallery",cat:"Art",why:"More Indigenous art; scenic forest setting",rating:4.6,lat:49.13300,lng:-125.89000},
+      {id:"poi13",name:"Tofino Public Market (Sundays)",cat:"Market",why:"Local vendors, crafts, baked goods",rating:4.5,lat:49.15300,lng:-125.90600},
+      {id:"poi14",name:"Schooner Cove Trail",cat:"Hike",why:"1 km boardwalk to secluded beach",rating:4.7,lat:49.05000,lng:-125.72000},
+      {id:"poi15",name:"Pacific Rim National Reserve",cat:"Park",why:"Encompasses Long Beach, trails, wildlife",rating:4.9,lat:49.06000,lng:-125.75000}
+    ],
+    activity:[
+      {id:"ac1",name:"Tofino Village Walking Tour",cat:"Walk",why:"Galleries, shops, waterfront boardwalk; fully accessible",rating:4.7,lat:49.15300,lng:-125.90600},
+      {id:"ac2",name:"Chesterman Beach Walk",cat:"Beach",why:"Flat sandy; surfer watching; accessible",rating:4.8,lat:49.12067,lng:-125.89695,pid:"ChIJ39dVsqCQiVQRX5iBnx1924E"},
+      {id:"ac3",name:"Cox Bay Beach",cat:"Beach",why:"Steps from Pacific Sands; great sunsets",rating:4.9,lat:49.1017135,lng:-125.8733386,pid:"ChIJUZ8mpj-aiVQR39uNPUyaEO4"},
+      {id:"ac4",name:"Long Beach Walk",cat:"Beach",why:"16 km stretch; Pacific Rim's crown jewel",rating:4.8,lat:49.06886,lng:-125.75383,pid:"ChIJ0RknLLqeiVQRz34FkgVBhhA"},
+      {id:"ac5",name:"Wild Pacific Trail",cat:"Hike",why:"Dramatic coast; benches along the way",rating:4.9,lat:48.9244994,lng:-125.5372930,pid:"ChIJvVVYhexziVQRg-He9Hpksss"},
+      {id:"ac6",name:"Rainforest Trail",cat:"Hike",why:"1 km boardwalk through ancient rainforest",rating:4.8,lat:49.04124,lng:-125.68113,pid:"ChIJ02N3KE-eiVQRzuC1yg-JIvM"},
+      {id:"ac7",name:"Tonquin Beach Trail",cat:"Hike",why:"Hidden beach; forested trail; sunset spot",rating:4.6,lat:49.14559,lng:-125.91335},
+      {id:"ac8",name:"Wickaninnish Beach Exploration",cat:"Beach",why:"Sand dunes; tide pools; eagles",rating:4.9,lat:49.03417,lng:-125.69293,pid:"ChIJyb-ujj2eiVQRT9OU1rXCiZg"},
+      {id:"ac9",name:"Storm Watching (from resort)",cat:"Nature",why:"May can bring dramatic Pacific storms",rating:5.0,lat:49.1066474,lng:-125.8729171},
+      {id:"ac10",name:"Chocolate Tofino Tasting",cat:"Food Tour",why:"Artisan chocolate, gelato, and cocoa; a sweet walk-in treat",rating:4.6,lat:49.15280,lng:-125.90550},
+      {id:"ac11",name:"Tofino Public Market (Sundays)",cat:"Market",why:"Local artisans, baked goods, crafts; outdoor browsing",rating:4.5,lat:49.15300,lng:-125.90600},
+      {id:"ac12",name:"Schooner Cove Trail",cat:"Hike",why:"1 km boardwalk to a secluded beach; easy grade",rating:4.7,lat:49.05000,lng:-125.72000},
+      {id:"ac13",name:"Eagle Aerie Gallery Visit",cat:"Art",why:"Indigenous art in a forest setting; peaceful and inspiring",rating:4.6,lat:49.13300,lng:-125.89000},
+      {id:"ac14",name:"Beach Bonfire (permit needed)",cat:"Leisure",why:"Evening s\u2019mores on the beach",rating:4.5,lat:49.12067,lng:-125.89695},
+      {id:"ac15",name:"Guided Forest Bathing Walk",cat:"Wellness",why:"Mindful nature immersion; great for seniors",rating:4.8,lat:49.13314,lng:-125.89046}
+    ]
+  },
+  trails:[
+    {id:"tr1",name:"Cathedral Grove Boardwalk",location:"MacMillan Provincial Park, Hwy 4",distance:"0.8 km loop",time:"30–45 min",difficulty:"Easy",surface:"Boardwalk & packed gravel",elevation:"Flat",lat:49.2912975,lng:-124.6628119,pid:"ChIJdRwjCo_0iFQRQNobj-q5HHk",
+      desc:"Walk beneath towering 800-year-old Douglas fir trees on a well-maintained boardwalk. Two loops available on either side of the highway. Interpretive signs explain the old-growth ecosystem.",
+      seniorNotes:"Excellent for seniors. The boardwalk is flat with no stairs. Some sections may be slippery when wet — wear non-slip shoes. Benches available. Outhouses at parking lot. No handrails on gravel portions. Loop A (south side) is slightly smoother.",
+      bestTime:"Any time; less crowded early morning",dayRef:"Day 1 & Day 5"},
+    {id:"tr2",name:"Rainforest Trail (Loop A)",location:"Pacific Rim National Reserve, Hwy 4",distance:"1.0 km loop",time:"30–40 min",difficulty:"Easy–Moderate",surface:"Boardwalk with stairs",elevation:"30m elevation change",lat:49.04124,lng:-125.68113,pid:"ChIJ02N3KE-eiVQRzuC1yg-JIvM",
+      desc:"Immersive boardwalk through ancient temperate rainforest. Giant western red cedar and Sitka spruce. Interpretive signs throughout. Two loops (A and B) on opposite sides of the highway.",
+      seniorNotes:"Loop A is recommended for seniors — fewer stairs than Loop B. However, there are still approximately 6 sets of stairs (50+ steps total). Handrails provided. Boardwalk is about 30 inches wide in places — not wheelchair accessible. Can be slippery in rain. Go slowly and use handrails.",
+      bestTime:"Morning for fewer crowds; misty days are magical",dayRef:"Day 3"},
+    {id:"tr3",name:"Rainforest Trail (Loop B)",location:"Pacific Rim National Reserve, Hwy 4",distance:"1.2 km loop",time:"40–50 min",difficulty:"Moderate",surface:"Boardwalk with steep stairs",elevation:"40m elevation change",lat:49.04200,lng:-125.68000,pid:"ChIJ02N3KE-eiVQRzuC1yg-JIvM",
+      desc:"The sister loop across the highway. Features a bridge carved from a fallen tree and denser forest canopy. More stairs and steeper sections than Loop A.",
+      seniorNotes:"Caution for seniors: significantly more stairs than Loop A (approx. 10 flights). Narrow boardwalk sections. Handrails available but some sections feel exposed. Recommend only for mobile seniors comfortable with extended stair climbing. Skip if knee or hip issues.",
+      bestTime:"Less busy than Loop A; afternoon light is lovely",dayRef:"Day 3 (optional)"},
+    {id:"tr4",name:"Wild Pacific Trail – Lighthouse Loop",location:"Ucluelet, off Peninsula Rd",distance:"2.6 km loop",time:"1–1.5 hours",difficulty:"Easy–Moderate",surface:"Packed earth & gravel trail",elevation:"Gentle undulations",lat:48.9244994,lng:-125.5372930,pid:"ChIJvVVYhexziVQRg-He9Hpksss",
+      desc:"Spectacular coastal trail hugging the rocky shoreline near the Amphitrite Point Lighthouse. Dramatic ocean views around every bend. Whale and sea lion spotting possible. Well-maintained with many benches.",
+      seniorNotes:"Good for moderately active seniors. The trail is mostly level but has some gentle inclines and uneven packed earth. Numerous benches for resting. Bypass shortcuts available (marked with stroller icons). No stairs on main loop. Wear sturdy shoes — roots and rocks on trail. Free parking with bio-toilets.",
+      bestTime:"Late afternoon for sunset light; morning for wildlife",dayRef:"Day 3"},
+    {id:"tr5",name:"Chesterman Beach Walk",location:"Chesterman Beach, Tofino",distance:"2.5 km one-way",time:"45–60 min",difficulty:"Easy",surface:"Firm sand at low tide",elevation:"Flat",lat:49.12067,lng:-125.89695,pid:"ChIJ39dVsqCQiVQRX5iBnx1924E",
+      desc:"One of Tofino's most beautiful beaches. Walk from the south end to Frank Island (accessible at low tide). Surfer-watching, shell collecting, and incredible sunset views.",
+      seniorNotes:"Very senior-friendly at low tide when sand is firm and flat. At high tide, the beach narrows and soft sand makes walking harder — check tide tables. Access via Lynn Road has a short paved path to sand. No stairs. Parking is paid ($3.75/hr). Washrooms are dated but available.",
+      bestTime:"Low tide; sunset is spectacular",dayRef:"Day 2"},
+    {id:"tr6",name:"Cox Bay Beach Walk",location:"Cox Bay, Pacific Rim Hwy (at Pacific Sands)",distance:"1.5 km one-way",time:"30–45 min",difficulty:"Easy",surface:"Sand beach",elevation:"Flat",lat:49.1017135,lng:-125.8733386,pid:"ChIJUZ8mpj-aiVQR39uNPUyaEO4",
+      desc:"Steps from Pacific Sands Beach Resort. Wide sandy beach popular with surfers. Great for morning walks, sunset viewing, and tide pool exploration at the north and south ends.",
+      seniorNotes:"Ideal for seniors — direct access from the resort with no stairs or hills. Firm sand at low tide. Soft sand near dunes at high tide. Completely flat. Washrooms at resort. Best beach for seniors staying at Pacific Sands.",
+      bestTime:"Morning walks or sunset; low tide for tide pools",dayRef:"Day 4"},
+    {id:"tr7",name:"Long Beach Walk",location:"Pacific Rim National Reserve",distance:"Up to 16 km total; walk any portion",time:"30 min–3 hours",difficulty:"Easy",surface:"Hard-packed sand",elevation:"Flat",lat:49.06886,lng:-125.75383,pid:"ChIJ0RknLLqeiVQRz34FkgVBhhA",
+      desc:"Vancouver Island's iconic stretch of unbroken sandy beach. Walk as far as you like and turn back. Surfers, driftwood, eagles, and vast Pacific views. Multiple access points along Hwy 4.",
+      seniorNotes:"Very senior-friendly — completely flat, firm sand at low tide. Walk only as far as comfortable and turn back. The Incinerator Rock access point has the shortest walk from the parking lot. Free parking. Washrooms at north parking area. Can be windy — bring layers.",
+      bestTime:"Mid-morning after fog lifts; low tide for firm sand",dayRef:"Day 3"},
+    {id:"tr8",name:"Tonquin Beach Trail",location:"Tofino, off Third St",distance:"1.0 km one-way",time:"15–20 min one-way",difficulty:"Moderate",surface:"Forest trail with roots & boardwalk",elevation:"Minor hills",lat:49.14559,lng:-125.91335,
+      desc:"A short forested trail leading to a hidden beach surrounded by rocky headlands. Dramatic at sunset. Less crowded than main Tofino beaches. The beach itself is small and sheltered.",
+      seniorNotes:"Moderate difficulty for seniors. The trail has tree roots, a few muddy patches, and some uneven terrain. No handrails. One short steep section near the beach. Recommend walking poles for stability. Not suitable for mobility-impaired seniors. Beach access requires stepping over rocks.",
+      bestTime:"Sunset; low tide to explore tidal areas",dayRef:"Day 4"},
+    {id:"tr9",name:"Schooner Cove Trail",location:"Pacific Rim National Reserve",distance:"1.0 km one-way",time:"20–30 min one-way",difficulty:"Easy–Moderate",surface:"Boardwalk & sand",elevation:"Minor descent to beach",lat:49.05000,lng:-125.72000,
+      desc:"A boardwalk trail through the rainforest that opens onto a secluded sandy cove. Less visited than Long Beach. Beautiful rocky formations and tide pools.",
+      seniorNotes:"Mostly boardwalk through forest — good for seniors. However, the trail descends to the beach via some stairs and a sandy slope. Getting back up can be tiring. The boardwalk portion alone is worth the walk even without going to the beach. Sturdy shoes recommended.",
+      bestTime:"Low tide for tide pools; any season",dayRef:"Critic's Pick"},
+    {id:"tr10",name:"Wickaninnish Beach & South Beach Trail",location:"Pacific Rim National Reserve",distance:"3.0 km combined",time:"1–1.5 hours",difficulty:"Easy",surface:"Sand & packed trail",elevation:"Flat with gentle rises",lat:49.03417,lng:-125.69293,pid:"ChIJyb-ujj2eiVQRT9OU1rXCiZg",
+      desc:"Wide sandy beach with massive driftwood and sand dunes. Connected to the Kwisitis Visitor Centre via South Beach Trail. Eagles, clam-digging birds, and occasional whale sightings from shore.",
+      seniorNotes:"The beach walk is flat and senior-friendly at low tide. The South Beach Trail to Kwisitis is paved and wheelchair-accessible. Visitor centre has excellent ocean viewing windows (warm and dry). Washrooms with accessible stalls at parking lot. Highly recommended for seniors.",
+      bestTime:"Afternoon; combine with Kwisitis Visitor Centre",dayRef:"Critic's Pick"},
+    {id:"tr11",name:"Sproat Lake Petroglyphs Trail",location:"Sproat Lake Provincial Park, Port Alberni",distance:"0.5 km one-way",time:"15–20 min one-way",difficulty:"Easy",surface:"Packed trail & floating dock",elevation:"Flat",lat:49.29487,lng:-124.93273,pid:"ChIJ_b4oVRlYiFQRwkU76fjrbb8",
+      desc:"A short, mostly level path through forest to a floating viewing platform where you can see ancient First Nations petroglyphs carved into a rock face just above the waterline.",
+      seniorNotes:"Very senior-friendly. Path is mostly flat and level. The floating dock has a secure ramp and railing. Beautiful lake views. Gentle walk through shaded forest. Parking lot has outhouses. One of the best quick stops for seniors on the Nanaimo–Tofino route.",
+      bestTime:"Morning light for best petroglyph viewing",dayRef:"Day 5"},
+    {id:"tr12",name:"Naa'Waya'Sum Gardens Trails",location:"1084 Pacific Rim Hwy, Tofino",distance:"1.5 km network",time:"45 min–1.5 hours",difficulty:"Easy",surface:"Boardwalk, gravel & forest floor",elevation:"Mostly flat",lat:49.13314,lng:-125.89046,pid:"ChIJb0ifZ7KQiVQRzED_KGbXnyQ",
+      desc:"Multiple interconnected paths through coastal rainforest gardens. Features children's garden, farm animals (chickens, goats), art installations, and a beachfront section. The Darwin Café is on-site.",
+      seniorNotes:"Mostly senior-friendly. Main paths are boardwalk. Some forest trails are uneven and may be muddy. The beachfront section is sandy. Sensible shoes are essential. Admission fee applies. Café has indoor seating. Chickens roam freely — watch your step! A peaceful, unhurried experience.",
+      bestTime:"Sunny mornings; café opens at 9 AM",dayRef:"Day 2"}
+  ]
+};
+
+/*DATA_END*/
+
+// ════════════════════════════════════════════════════════════════════════════
+// STATE
+// ════════════════════════════════════════════════════════════════════════════
+let state = {
+  tab: "overview",
+  selectedDay: 0,
+  criticCat: "dining",
+  mapSortMode: "time",
+  trailFilter: "all",
+};
+const typeColors = {drive:"#6366f1",ferry:"#0891b2",ev:"#22c55e",poi:"#f59e0b",stay:"#ec4899",dining:"#ef4444",beverage:"#a855f7",activity:"#14b8a6"};
+const typeIcons = {drive:"🚗",ferry:"⛴️",ev:"⚡",poi:"📍",stay:"🏨",dining:"🍽️",beverage:"☕",activity:"🏄"};
+const CATS = ["dining","beverage","poi","activity"];
+const CAT_LABELS = {dining:"🍽️ Dining",beverage:"☕ Beverages",poi:"📍 POI & Sights",activity:"🏄 Activities"};
+
+function gUrl(lat,lng,pid){
+  // Universal format that works on both iOS Safari and Windows/Android browsers
+  // place_id URLs fail on iOS — always use lat,lng query format
+  return `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
+}
+function gDir(a,b){
+  return `https://www.google.com/maps/dir/?api=1&origin=${a.lat},${a.lng}&destination=${b.lat},${b.lng}&travelmode=driving`;
+}
+
+// iOS-compatible map link opener
+function mapOpen(url,evt){
+  if(evt) evt.preventDefault();
+  // Detect iOS
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1);
+  if(isIOS){
+    // Try opening Google Maps app first, then fall back to Apple Maps via maps:// scheme
+    // Using comgooglemaps:// for Google Maps app, or universal link
+    const loc = window.open(url,'_blank');
+    if(!loc || loc.closed || typeof loc.closed==='undefined'){
+      // Popup blocked — navigate directly
+      window.location.href = url;
+    }
+  } else {
+    window.open(url,'_blank','noopener,noreferrer');
+  }
+  return false;
+}
+
+// Generate an onclick-safe map link (works on both iOS and Windows)
+function mapLink(url,text,extraStyle){
+  extraStyle = extraStyle||'';
+  return `<a href="${url}" onclick="return mapOpen('${url.replace(/'/g,"\\'")}',event)" style="cursor:pointer;${extraStyle}">${text}</a>`;
+}
+function mapLinkBtn(url,text,extraClass){
+  extraClass = extraClass||'';
+  return `<a href="${url}" onclick="return mapOpen('${url.replace(/'/g,"\\'")}',event)" class="${extraClass}" style="text-decoration:none;cursor:pointer">${text}</a>`;
+}
+function esc(s){ const d=document.createElement('div');d.textContent=s;return d.innerHTML; }
+function uid(){ return 'u'+Date.now()+'_'+Math.random().toString(36).slice(2,6); }
+
+// ════════════════════════════════════════════════════════════════════════════
+// TIME PARSING & SORTING
+// ════════════════════════════════════════════════════════════════════════════
+function parseTimeToMinutes(timeStr){
+  if(!timeStr) return 9999;
+  // Handle ranges like "8:35–10:15 AM" or "3:15–5:15 PM" → use first time
+  let t = timeStr.split(/[–\-—]/)[0].trim();
+  // Extract hours, minutes, and AM/PM
+  const match = t.match(/(\d{1,2}):?(\d{2})?\s*(AM|PM|am|pm)?/i);
+  if(!match) return 9999;
+  let hours = parseInt(match[1]);
+  let minutes = parseInt(match[2]||'0');
+  const period = (match[3]||'').toUpperCase();
+  // Check the full string for AM/PM if not found on first part
+  if(!period){
+    const fullMatch = timeStr.match(/(AM|PM|am|pm)/i);
+    if(fullMatch){
+      const p = fullMatch[1].toUpperCase();
+      if(p==='PM' && hours!==12) hours+=12;
+      if(p==='AM' && hours===12) hours=0;
+    }
+  } else {
+    if(period==='PM' && hours!==12) hours+=12;
+    if(period==='AM' && hours===12) hours=0;
+  }
+  return hours*60+minutes;
+}
+
+function sortSegmentsByTime(segments){
+  return segments.sort((a,b)=>parseTimeToMinutes(a.time)-parseTimeToMinutes(b.time));
+}
+
+function sortAllItineraries(){
+  DATA.itinerary.forEach(day=>{
+    day.segments = sortSegmentsByTime(day.segments);
+  });
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// TOAST
+// ════════════════════════════════════════════════════════════════════════════
+function toast(msg){
+  const el=document.getElementById('toast');
+  el.textContent=msg; el.classList.add('show');
+  setTimeout(()=>el.classList.remove('show'),2400);
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// TAB SWITCHING
+// ════════════════════════════════════════════════════════════════════════════
+document.getElementById('tabBar').addEventListener('click',e=>{
+  const btn=e.target.closest('.tab-btn');
+  if(!btn)return;
+  state.tab=btn.dataset.tab;
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.toggle('active',b===btn));
+  document.querySelectorAll('.section').forEach(s=>s.classList.toggle('active',s.id==='sec-'+state.tab));
+  render();
+});
+
+// ════════════════════════════════════════════════════════════════════════════
+// RENDER FUNCTIONS
+// ════════════════════════════════════════════════════════════════════════════
+
+function render(){
+  if(state.mapSortMode!=='custom') sortAllItineraries();
+  const t=state.tab;
+  if(t==='overview') renderOverview();
+  else if(t==='itinerary') renderItinerary();
+  else if(t==='map') renderMap();
+  else if(t==='trails') renderTrails();
+  else if(t==='critics') renderCritics();
+  else if(t==='modify') renderModify();
+}
+
+// ── OVERVIEW ────────────────────────────────────────────────────────────────
+function renderOverview(){
+  const a=DATA.trip.accommodation;
+  const fo=DATA.ferries.outbound, fr=DATA.ferries.ret;
+  let h=`
+  <div class="hero">
+    <div class="hero-tag">EV Road Trip</div>
+    <h2>${esc(DATA.trip.title)}</h2>
+    <div class="hero-meta"><span>📅 ${esc(DATA.trip.dates)}</span><span>🚘 ${esc(DATA.trip.vehicle)}</span><span>👨‍👩‍👧 ${esc(DATA.trip.travelers)}</span></div>
+  </div>
+
+  <div class="card">
+    <div class="card-head" style="background:var(--accent-lt)">🏨 Accommodation – ${a.nights} Nights</div>
+    <div class="card-body">
+      <div style="font-weight:700;font-size:1.05rem">${esc(a.name)}</div>
+      <div style="color:var(--muted);font-size:.85rem;margin-top:4px">${esc(a.address)}</div>
+      <div style="display:flex;gap:14px;margin-top:10px;font-size:.82rem;flex-wrap:wrap">
+        <span>⭐ ${a.rating}</span><span>📞 ${esc(a.phone)}</span><span>📅 ${esc(a.checkIn)} → ${esc(a.checkOut)}</span>
+      </div>
+      ${mapLink(gUrl(a.lat,a.lng),'📍 View on Google Maps →','display:inline-block;margin-top:10px;font-size:.82rem')}
+    </div>
+  </div>
+
+  <div class="ferry-grid">
+    ${[['outbound','Outbound',fo,'#dbeafe'],['return','Return',fr,'#fce7f3']].map(([k,label,f,bg])=>`
+    <div class="card">
+      <div class="card-head" style="background:${bg}">⛴️ ${label} Ferry</div>
+      <div class="card-body" style="font-size:.85rem">
+        <div style="font-weight:700">${esc(f.route)}</div>
+        <div style="color:var(--muted);margin-top:6px">${esc(f.date)} · ${esc(f.depart)} → ${esc(f.arrive)} (${esc(f.duration)})</div>
+        ${mapLink(gUrl(f.from.lat,f.from.lng,f.from.pid),'📍 Terminal Map →','font-size:.78rem;margin-top:6px;display:inline-block')}
+      </div>
+    </div>`).join('')}
+  </div>
+
+  <div class="res-box">
+    <div style="font-weight:700;font-size:.9rem;margin-bottom:8px">⭐ Dining Reservations</div>
+    <div style="display:flex;flex-direction:column;gap:6px;font-size:.85rem">
+      <div style="display:flex;justify-content:space-between;flex-wrap:wrap"><span style="font-weight:600">Wolf in the Fog</span><span style="color:var(--muted)">May 4, 2026 @ 7:15 PM</span></div>
+      <div style="display:flex;justify-content:space-between;flex-wrap:wrap"><span style="font-weight:600">The Schooner Restaurant</span><span style="color:var(--muted)">May 6, 2026 @ 7:15 PM</span></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head" style="background:#dcfce7">⚡ EV Charging Stations Along Route</div>
+    <div style="padding:4px 0">
+      ${DATA.evCharging.map(s=>`
+      <div class="ev-row">
+        <div style="flex:1;min-width:180px">
+          <div style="font-weight:600;font-size:.85rem">${esc(s.name)}</div>
+          <div style="color:var(--muted);font-size:.78rem;margin-top:2px">${esc(s.address)}</div>
+          <div style="color:var(--muted);font-size:.72rem;margin-top:2px">${esc(s.note)}</div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;font-size:.78rem;flex-shrink:0">
+          <span class="badge badge-green">${esc(s.speed||'L2')}</span>
+          ${s.rating?`<span>⭐ ${s.rating}</span>`:''}
+          ${mapLink(gUrl(s.lat,s.lng,s.pid),'📍','font-size:.78rem')}
+        </div>
+      </div>`).join('')}
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head">📋 Day-by-Day Summary</div>
+    ${DATA.itinerary.map((d,i)=>`
+    <div style="padding:12px 16px;border-bottom:1px solid var(--border);cursor:pointer" onclick="goToDay(${i})">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div><span style="font-weight:700;font-size:.9rem">Day ${d.day}:</span><span style="font-size:.82rem;margin-left:8px;color:var(--muted)">${esc(d.date)}</span></div>
+        <span style="color:var(--accent);font-size:.78rem;font-weight:600">View →</span>
+      </div>
+      <div style="font-size:.85rem;margin-top:4px">${esc(d.title)}</div>
+      <div style="font-size:.78rem;color:var(--muted);margin-top:4px">${d.segments.length} stops</div>
+    </div>`).join('')}
+  </div>`;
+  document.getElementById('sec-overview').innerHTML=h;
+}
+
+function goToDay(i){
+  state.selectedDay=i;
+  document.querySelector('[data-tab="itinerary"]').click();
+}
+
+// ── ITINERARY ───────────────────────────────────────────────────────────────
+function renderItinerary(){
+  const day=DATA.itinerary[state.selectedDay];
+  let h=dayPills();
+  h+=`<div class="card">
+    <div class="card-head" style="background:var(--accent-lt)">
+      <div><div style="font-weight:800;font-size:1rem">${esc(day.title)}</div><div style="color:var(--muted);font-size:.8rem;margin-top:2px">${esc(day.date)} · ${day.segments.length} stops</div></div>
+      <span style="font-size:.7rem;color:var(--accent);font-weight:600;background:#dcfce7;padding:3px 8px;border-radius:4px">⏱ Sorted by Time</span>
+    </div>`;
+  day.segments.forEach((s,i)=>{
+    const c=typeColors[s.type]||'#9ca3af';
+    const prev=i>0?day.segments[i-1]:null;
+    h+=`<div class="tl-item">
+      <div class="tl-dot-col"><div class="tl-dot" style="background:${c}">${typeIcons[s.type]||'📌'}</div>${i<day.segments.length-1?'<div class="tl-line"></div>':''}</div>
+      <div class="tl-content">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:4px">
+          <div>
+            <div class="tl-time" style="color:${c}">${esc(s.time)}</div>
+            <div class="tl-title">${esc(s.title)}</div>
+          </div>
+          <div style="display:flex;gap:4px;align-items:center">
+            ${s.reserved?'<span class="badge badge-amber">RESERVED</span>':''}
+            <div class="tl-actions">
+              <button onclick="editSegment(${state.selectedDay},'${s.id}')" title="Edit">✏️</button>
+              <button onclick="deleteSegment(${state.selectedDay},'${s.id}')" title="Delete">🗑️</button>
+            </div>
+          </div>
+        </div>
+        <div class="tl-desc">${esc(s.desc)}</div>
+        ${s.lat?`<div class="tl-links">
+          ${mapLink(gUrl(s.lat,s.lng,s.pid),'📍 View on Map','')}
+          ${prev&&prev.lat?mapLink(gDir(prev,s),'🧭 Directions','color:var(--blue)'):''}
+        </div>`:''}
+      </div>
+    </div>`;
+  });
+  h+=`</div><button class="btn btn-primary btn-block" style="margin-top:8px" onclick="addSegmentModal(${state.selectedDay})">+ Add Stop to Day ${day.day}</button>`;
+  document.getElementById('sec-itinerary').innerHTML=h;
+}
+
+// ── MAP ─────────────────────────────────────────────────────────────────────
+
+// ── Helpers ──
+function samePlace(a,b){ return Math.abs(a.lat-b.lat)<0.005 && Math.abs(a.lng-b.lng)<0.005; }
+const RESORT={lat:49.1066474,lng:-125.8729171,pid:"ChIJM6XyOxaaiVQRNK19pqRTBpE"};
+
+// Cox Bay Beach IS the beach at Pacific Sands — treat it as the resort in map routes
+const COX_BAY={lat:49.1017135,lng:-125.8733386};
+function isResortArea(s){
+  if(!s||!s.lat) return false;
+  // Match Pacific Sands resort coords (threshold 0.006° ~ 670m radius)
+  if(Math.abs(s.lat-RESORT.lat)<0.006 && Math.abs(s.lng-RESORT.lng)<0.006) return true;
+  // Match Cox Bay Beach coords (the beach at Pacific Sands)
+  if(Math.abs(s.lat-COX_BAY.lat)<0.006 && Math.abs(s.lng-COX_BAY.lng)<0.006) return true;
+  return false;
+}
+
+// For ferry days (Day 1 & 5): split into separate driving legs at ferry crossings
+function buildFerryDayLegs(segments){
+  const withCoords = segments.filter(s=>s.lat&&s.lng);
+  const legs = [];
+  let current = [];
+  for(let i=0; i<withCoords.length; i++){
+    const s = withCoords[i];
+    if(s.type==='ferry'){
+      if(current.length===0 || !samePlace(current[current.length-1],s)) current.push(s);
+      if(current.length>1) legs.push(current);
+      current = [];
+      const fo=DATA.ferries.outbound, fr=DATA.ferries.ret;
+      if(Math.abs(s.lat-fo.from.lat)<0.01 && Math.abs(s.lng-fo.from.lng)<0.01){
+        current.push({lat:fo.to.lat,lng:fo.to.lng,pid:fo.to.pid,type:'drive',title:'Ferry Arrival (Departure Bay)',time:'',desc:''});
+      } else if(Math.abs(s.lat-fr.from.lat)<0.01 && Math.abs(s.lng-fr.from.lng)<0.01){
+        current.push({lat:fr.to.lat,lng:fr.to.lng,pid:fr.to.pid,type:'drive',title:'Ferry Arrival (Tsawwassen)',time:'',desc:''});
+      }
+      continue;
+    }
+    // In ferry day legs, replace Cox Bay Beach with resort coords
+    const stop = isResortArea(s) ? Object.assign({},s,{lat:RESORT.lat,lng:RESORT.lng,pid:RESORT.pid,title:'\ud83c\udfe8 Pacific Sands Beach Resort'}) : s;
+    if(current.length>0 && samePlace(current[current.length-1],stop)) continue;
+    current.push(stop);
+  }
+  if(current.length>1) legs.push(current);
+  return legs;
+}
+
+// For non-ferry days (Day 2, 3, 4): route ALWAYS starts AND ends at Pacific Sands
+// Cox Bay Beach is treated as resort (it's the resort's own beach)
+function buildResortDayRoute(segments){
+  const withCoords = segments.filter(s=>s.lat&&s.lng);
+  const waypoints = [];
+  for(const s of withCoords){
+    if(isResortArea(s)) continue; // skip resort AND Cox Bay Beach entries
+    if(waypoints.length>0 && samePlace(waypoints[waypoints.length-1],s)) continue;
+    waypoints.push(s);
+  }
+  return {origin:RESORT, destination:RESORT, waypoints:waypoints};
+}
+
+// Check if day has a ferry segment
+function dayHasFerry(segments){ return segments.some(s=>s.type==='ferry'); }
+
+// URL builders
+function legToGmapUrl(leg){
+  if(leg.length<2) return null;
+  return 'https://www.google.com/maps/dir/'+leg.map(s=>`${s.lat},${s.lng}`).join('/');
+}
+function legToEmbedSrc(leg){
+  if(!leg||leg.length===0) return 'about:blank';
+  if(leg.length===1) return `https://www.google.com/maps/embed/v1/place?key=AIzaSyBFw0Qbyq9zTFTd-tUY6dZWTgaQzuU17R8&q=${leg[0].lat},${leg[0].lng}&zoom=12`;
+  const o=`${leg[0].lat},${leg[0].lng}`, d=`${leg[leg.length-1].lat},${leg[leg.length-1].lng}`;
+  let wp=leg.slice(1,-1); if(wp.length>8) wp=wp.slice(0,8);
+  const wpStr=wp.map(s=>`${s.lat},${s.lng}`).join('|');
+  return `https://www.google.com/maps/embed/v1/directions?key=AIzaSyBFw0Qbyq9zTFTd-tUY6dZWTgaQzuU17R8&origin=${o}&destination=${d}${wpStr?'&waypoints='+wpStr:''}&mode=driving`;
+}
+function resortRouteToGmapUrl(route){
+  const o=`${route.origin.lat},${route.origin.lng}`;
+  const d=`${route.destination.lat},${route.destination.lng}`;
+  return 'https://www.google.com/maps/dir/'+[o,...route.waypoints.map(s=>`${s.lat},${s.lng}`),d].join('/');
+}
+function resortRouteToEmbedSrc(route){
+  const o=`${route.origin.lat},${route.origin.lng}`;
+  const d=`${route.destination.lat},${route.destination.lng}`;
+  let wp=route.waypoints; if(wp.length>8) wp=wp.slice(0,8);
+  const wpStr=wp.map(s=>`${s.lat},${s.lng}`).join('|');
+  return `https://www.google.com/maps/embed/v1/directions?key=AIzaSyBFw0Qbyq9zTFTd-tUY6dZWTgaQzuU17R8&origin=${o}&destination=${d}${wpStr?'&waypoints='+wpStr:''}&mode=driving`;
+}
+
+function renderMap(){
+  const day=DATA.itinerary[state.selectedDay];
+  const isFerryDay = dayHasFerry(day.segments);
+
+  let h=dayPills();
+
+  if(!isFerryDay){
+    // ═══ DAYS 2, 3, 4: Resort → Stops → Resort ═══
+    const route = buildResortDayRoute(day.segments);
+    const wpUrl = resortRouteToGmapUrl(route);
+    const embedSrc = resortRouteToEmbedSrc(route);
+    const stopNames = ['🏨 Pacific Sands Beach Resort',...route.waypoints.map(s=>s.title.replace(/^[^\w]+/,'')),'🏨 Pacific Sands Beach Resort'];
+
+    h+=`<div class="card">
+      <div class="card-head" style="background:var(--accent-lt)">
+        <div style="font-weight:700;font-size:.95rem">Day ${day.day}: ${esc(day.title)}</div>
+        ${mapLinkBtn(wpUrl,'\ud83d\uddfa\ufe0f Open Full Route','btn btn-primary btn-sm')}
+      </div>
+      <div class="map-wrap"><iframe src="${embedSrc}" allowfullscreen loading="lazy"></iframe></div>
+      <div style="padding:4px 0">
+        ${stopNames.map((name,i)=>{
+          const isResort = (i===0||i===stopNames.length-1);
+          const bgColor = isResort ? '#ec4899' : (route.waypoints[i-1]?typeColors[route.waypoints[i-1].type]||'#9ca3af':'#9ca3af');
+          const wp = isResort ? null : route.waypoints[i-1];
+          const pinUrl = isResort ? gUrl(RESORT.lat,RESORT.lng,RESORT.pid) : (wp?gUrl(wp.lat,wp.lng,wp.pid):'');
+          return `<div class="map-stop">
+            <div class="map-num" style="background:${bgColor}">${i+1}</div>
+            <div style="flex:1;min-width:0"><span style="font-weight:${isResort?'800':'600'};font-size:.83rem;${isResort?'color:var(--accent)':''}">${esc(name)}</span></div>
+            ${pinUrl?mapLink(pinUrl,'📍','font-size:.78rem;flex-shrink:0'):''}
+          </div>`;
+        }).join('')}
+      </div>
+      <div style="padding:6px 16px;font-size:.72rem;color:var(--accent);background:#e8f5f1;border-top:1px solid var(--border);font-weight:600">
+        🏨 Route starts AND ends at Pacific Sands Beach Resort · ${route.waypoints.length} stops in between
+      </div>
+    </div>`;
+  } else {
+    // ═══ DAYS 1 & 5: Ferry days with separate driving legs ═══
+    const legs = buildFerryDayLegs(day.segments);
+
+    h+=`<div class="card">
+      <div class="card-head" style="background:var(--accent-lt)">
+        <div style="font-weight:700;font-size:.95rem">Day ${day.day}: ${esc(day.title)}</div>
+      </div>
+      <div style="padding:10px 16px;font-size:.82rem;color:var(--dark);background:#fffbeb;border-bottom:1px solid var(--border)">
+        ⛴️ This day includes a ferry crossing. Driving routes are split into separate legs (before and after ferry).
+      </div>
+    </div>`;
+
+    legs.forEach((leg,li)=>{
+      if(leg.length<2) return;
+      const wpUrl=legToGmapUrl(leg);
+      const embedSrc=legToEmbedSrc(leg);
+      const legLabel = legs.length===2 ? (li===0?'Pre-Ferry Driving Leg':'Post-Ferry Driving Leg') : `Driving Leg ${li+1}`;
+      h+=`<div class="card">
+        <div class="card-head" style="background:${li===0?'#dbeafe':'#dcfce7'}">
+          <div style="font-weight:700;font-size:.88rem">🚗 ${legLabel} (${leg.length} stops)</div>
+          ${mapLinkBtn(wpUrl,'\ud83d\uddfa\ufe0f Open Route','btn btn-primary btn-sm')}
+        </div>
+        <div class="map-wrap"><iframe src="${embedSrc}" allowfullscreen loading="lazy"></iframe></div>
+        <div style="padding:4px 0">
+          ${leg.map((s,i)=>`<div class="map-stop">
+            <div class="map-num" style="background:${typeColors[s.type]||'#9ca3af'}">${i+1}</div>
+            <div style="flex:1;min-width:0"><span style="font-weight:600;font-size:.83rem">${esc(s.title.replace(/^[^\w]+/,''))}</span><span style="color:var(--muted);margin-left:6px;font-size:.76rem">${esc(s.time)}</span></div>
+            ${mapLink(gUrl(s.lat,s.lng,s.pid),'📍','font-size:.78rem;flex-shrink:0')}
+          </div>`).join('')}
+        </div>
+      </div>`;
+    });
+  }
+
+  // ── Daily Route Viewer with drag-to-reorder ──
+  h+=`<div class="card">
+    <div class="card-head" style="background:#f0fdf4">
+      <div class="route-header" style="width:100%">
+        <div style="font-weight:700;font-size:.92rem">📍 Daily Route Viewer — ${day.segments.length} stops</div>
+        <div style="display:flex;gap:6px;align-items:center">
+          <button class="btn-sort${state.mapSortMode==='time'?' active':''}" onclick="toggleMapSort('time')">⏱ Sort by Time</button>
+          <button class="btn-sort${state.mapSortMode==='custom'?' active':''}" onclick="toggleMapSort('custom')">✋ Custom Order</button>
+        </div>
+      </div>
+    </div>
+    <div class="sort-bar">
+      <div class="sort-info">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12l7-7 7 7"/></svg>
+        ${state.mapSortMode==='custom'
+          ?'<span>Drag <strong>☰</strong> handles to reorder stops. Route map will update.</span>'
+          :'<span>Sorted by time. Switch to <strong>Custom Order</strong> to drag-reorder.</span>'}
+      </div>
+    </div>
+    <ul class="drag-list" id="routeDragList">
+    ${day.segments.map((s,i)=>`<li class="drag-item" data-seg-id="${s.id}" data-idx="${i}"${state.mapSortMode==='custom'?' draggable="true"':''}>
+        ${state.mapSortMode==='custom'?'<span class="drag-handle" title="Drag to reorder">☰</span>':''}
+        <div class="map-num" style="background:${typeColors[s.type]||'#9ca3af'}">${i+1}</div>
+        <div style="flex:1;min-width:0">
+          <span style="font-weight:600;font-size:.85rem">${esc(s.title.replace(/^[^\w]+/,''))}</span>
+          <span style="color:var(--muted);margin-left:6px;font-size:.76rem">${esc(s.time)}</span>
+          <div style="font-size:.73rem;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:280px">${esc(s.desc.slice(0,65))}${s.desc.length>65?'…':''}</div>
+        </div>
+        ${mapLink(gUrl(s.lat,s.lng,s.pid),'📍','font-size:.78rem;flex-shrink:0')}
+      </li>`).join('')}
+    </ul>
+    <div class="drag-hint">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>
+      ${state.mapSortMode==='custom'
+        ?'Drag stops to rearrange your route. Changes apply to itinerary and map.'
+        :'Events auto-sorted by scheduled time. Use Custom Order for manual arrangement.'}
+    </div>
+  </div>`;
+
+  // ── EV charging map ──
+  const evs=DATA.evCharging.filter((_,i)=>i<4);
+  const evEmbed=`https://www.google.com/maps/embed/v1/directions?key=AIzaSyBFw0Qbyq9zTFTd-tUY6dZWTgaQzuU17R8&origin=49.1917,-123.9538&destination=49.1066474,-125.8729171&waypoints=${evs.map(s=>`${s.lat},${s.lng}`).join('|')}&mode=driving`;
+  h+=`<div class="card">
+    <div class="card-head" style="background:#dcfce7">⚡ EV Charging Stations (All Route)</div>
+    <div class="map-wrap" style="padding-bottom:42%"><iframe src="${evEmbed}" allowfullscreen loading="lazy"></iframe></div>
+    <div style="padding:4px 0">
+      ${DATA.evCharging.map(s=>`<div class="map-stop">
+        <div style="flex:1;min-width:0"><span style="font-weight:600;font-size:.85rem">${esc(s.name)}</span> <span style="color:#16a34a;font-size:.78rem">(${esc(s.speed||'L2')})</span></div>
+        ${mapLink(gUrl(s.lat,s.lng,s.pid),'📍','font-size:.78rem')}
+      </div>`).join('')}
+    </div>
+  </div>`;
+  document.getElementById('sec-map').innerHTML=h;
+
+  // Attach drag handlers after DOM update
+  if(state.mapSortMode==='custom'){
+    setTimeout(()=>initDragReorder(),0);
+  }
+}
+
+// ── Map sort mode toggle ──
+function toggleMapSort(mode){
+  state.mapSortMode = mode;
+  if(mode==='time'){
+    sortAllItineraries();
+  }
+  renderMap();
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// DRAG-TO-REORDER ENGINE (mouse + touch, works on Windows & iOS)
+// ════════════════════════════════════════════════════════════════════════════
+function initDragReorder(){
+  const list = document.getElementById('routeDragList');
+  if(!list) return;
+  let dragItem=null, placeholder=null, startY=0, lastY=0, itemH=0;
+  const di = state.selectedDay;
+
+  // ─── POINTER (unified mouse+touch) ───
+  list.querySelectorAll('.drag-handle').forEach(handle=>{
+    // Mouse
+    handle.addEventListener('mousedown', onStart);
+    // Touch
+    handle.addEventListener('touchstart', onTouchStart, {passive:false});
+  });
+
+  function onTouchStart(e){
+    e.preventDefault();
+    const touch = e.touches[0];
+    onStart({target:e.target, clientY:touch.clientY, pageY:touch.pageY, _isTouch:true});
+  }
+
+  function onStart(e){
+    dragItem = e.target.closest('.drag-item');
+    if(!dragItem) return;
+
+    const rect = dragItem.getBoundingClientRect();
+    startY = e.clientY || 0;
+    lastY = startY;
+    itemH = rect.height;
+
+    dragItem.classList.add('dragging');
+
+    // Create placeholder
+    placeholder = document.createElement('li');
+    placeholder.className='drag-placeholder';
+    placeholder.style.height=itemH+'px';
+
+    if(e._isTouch){
+      document.addEventListener('touchmove', onTouchMove, {passive:false});
+      document.addEventListener('touchend', onTouchEnd);
+    } else {
+      document.addEventListener('mousemove', onMouseMove);
+      document.addEventListener('mouseup', onMouseUp);
+    }
+  }
+
+  function onMouseMove(e){ doMove(e.clientY); }
+  function onTouchMove(e){ e.preventDefault(); doMove(e.touches[0].clientY); }
+  function onMouseUp(e){ doEnd(); document.removeEventListener('mousemove',onMouseMove); document.removeEventListener('mouseup',onMouseUp); }
+  function onTouchEnd(e){ doEnd(); document.removeEventListener('touchmove',onTouchMove); document.removeEventListener('touchend',onTouchEnd); }
+
+  function doMove(clientY){
+    if(!dragItem) return;
+    lastY = clientY;
+    const items = [...list.querySelectorAll('.drag-item:not(.dragging)')];
+    // Remove old placeholder
+    const oldPH = list.querySelector('.drag-placeholder');
+    if(oldPH) oldPH.remove();
+    // Remove all over classes
+    items.forEach(it=>{it.classList.remove('drag-over-above','drag-over-below');});
+
+    // Find which item we're over
+    let insertBefore = null;
+    for(const item of items){
+      const rect = item.getBoundingClientRect();
+      const midY = rect.top + rect.height/2;
+      if(clientY < midY){
+        insertBefore = item;
+        break;
+      }
+    }
+
+    if(insertBefore){
+      insertBefore.classList.add('drag-over-above');
+      list.insertBefore(placeholder, insertBefore);
+    } else {
+      // Append at end
+      if(items.length > 0) items[items.length-1].classList.add('drag-over-below');
+      list.appendChild(placeholder);
+    }
+  }
+
+  function doEnd(){
+    if(!dragItem) return;
+    dragItem.classList.remove('dragging');
+    // Remove visual cues
+    list.querySelectorAll('.drag-item').forEach(it=>{it.classList.remove('drag-over-above','drag-over-below');});
+
+    // Determine new order from placeholder position
+    const oldPH = list.querySelector('.drag-placeholder');
+    if(oldPH){
+      list.insertBefore(dragItem, oldPH);
+      oldPH.remove();
+    }
+
+    // Read new order from DOM
+    const newOrder = [...list.querySelectorAll('.drag-item')].map(el=>el.dataset.segId);
+    const segs = DATA.itinerary[di].segments;
+    const segMap = {};
+    segs.forEach(s=>{ segMap[s.id]=s; });
+    DATA.itinerary[di].segments = newOrder.map(id=>segMap[id]).filter(Boolean);
+
+    dragItem=null;
+    placeholder=null;
+
+    markDirty();
+    toast('Route order updated');
+    // Re-render map with new order (without re-sorting by time since in custom mode)
+    renderMap();
+  }
+}
+
+// ── TRAILS & WALKS ──────────────────────────────────────────────────────────
+function renderTrails(){
+  const trails = DATA.trails || [];
+  const filter = state.trailFilter || 'all';
+  const diffs = ['all','Easy','Easy–Moderate','Moderate'];
+  const filtered = filter==='all' ? trails : trails.filter(t=>t.difficulty===filter);
+
+  let h=`
+  <div class="hero" style="background:linear-gradient(135deg,#065f46,#0d9488)">
+    <div class="hero-tag">🥾 Senior-Friendly Guide</div>
+    <h2>Trails & Walks</h2>
+    <div class="hero-meta"><span>📍 ${trails.length} trails catalogued</span><span>👴 Senior accessibility notes for each</span><span>🌲 Boardwalks, beaches & forest walks</span></div>
+  </div>
+
+  <div class="trail-filter">
+    ${diffs.map(d=>`<button class="trail-filter-btn${(filter===d)?' active':''}" onclick="state.trailFilter='${d}';renderTrails()">${d==='all'?'All Trails':d}</button>`).join('')}
+  </div>
+
+  <button class="btn btn-primary btn-block" style="margin-bottom:14px" onclick="addTrailModal()">+ Add Trail / Walk</button>`;
+
+  filtered.forEach((t,i)=>{
+    const dc = t.difficulty==='Easy'?'trail-badge-easy':t.difficulty==='Moderate'?'trail-badge-hard':'trail-badge-moderate';
+    h+=`<div class="trail-card">
+      <div class="trail-top">
+        <div style="flex:1;min-width:200px">
+          <div class="trail-name">${esc(t.name)}</div>
+          <div class="trail-loc">📍 ${esc(t.location)}</div>
+          <div class="trail-badges">
+            <span class="trail-badge ${dc}">${esc(t.difficulty)}</span>
+            <span class="trail-badge trail-badge-info">↔ ${esc(t.distance)}</span>
+            <span class="trail-badge trail-badge-time">⏱ ${esc(t.time)}</span>
+            <span class="trail-badge trail-badge-surface">🥾 ${esc(t.surface)}</span>
+            ${t.elevation?`<span class="trail-badge trail-badge-info">📐 ${esc(t.elevation)}</span>`:''}
+          </div>
+          ${t.dayRef?`<div style="margin-top:6px;font-size:.72rem;color:var(--accent);font-weight:600">📅 ${esc(t.dayRef)}</div>`:''}
+        </div>
+        <div class="trail-actions-bar">
+          <button onclick="editTrail('${t.id}')" title="Edit">✏️</button>
+          <button onclick="deleteTrail('${t.id}')" title="Delete">🗑️</button>
+        </div>
+      </div>
+      <div class="trail-desc">${esc(t.desc)}</div>
+      <div class="trail-senior">
+        <div class="trail-senior-title">👴 Senior Accessibility Notes</div>
+        ${esc(t.seniorNotes)}
+      </div>
+      ${t.bestTime?`<div style="padding:0 16px 8px;font-size:.78rem;color:var(--muted)">🕐 <strong>Best time:</strong> ${esc(t.bestTime)}</div>`:''}
+      <div class="trail-links">
+        ${t.lat?mapLink(gUrl(t.lat,t.lng,t.pid),'📍 View on Google Maps',''):''}
+        ${t.lat&&t.lng?mapLink(gDir({lat:49.1066474,lng:-125.8729171},t),'🧭 Directions from Resort','color:var(--blue)'):''}
+      </div>
+    </div>`;
+  });
+
+  if(filtered.length===0){
+    h+=`<div class="card"><div class="card-body" style="text-align:center;padding:30px;color:var(--muted)">No trails match this filter. Try "All Trails" or add a new one.</div></div>`;
+  }
+
+  document.getElementById('sec-trails').innerHTML=h;
+}
+
+// Trail CRUD
+function deleteTrail(id){
+  if(!confirm('Remove this trail?'))return;
+  DATA.trails=DATA.trails.filter(t=>t.id!==id);
+  toast('Trail removed'); markDirty(); render();
+}
+
+function trailFormHTML(t,submitLabel,onSubmitFn){
+  t=t||{name:'',location:'',distance:'',time:'',difficulty:'Easy',surface:'',elevation:'',desc:'',seniorNotes:'',bestTime:'',dayRef:'',lat:'',lng:''};
+  return `
+  <div class="form-group"><label class="form-label">Trail Name</label><input class="form-input" id="mf_tname" value="${esc(t.name||'')}"></div>
+  <div class="form-group"><label class="form-label">Location</label><input class="form-input" id="mf_tloc" value="${esc(t.location||'')}"></div>
+  <div class="form-row">
+    <div class="form-group"><label class="form-label">Distance</label><input class="form-input" id="mf_tdist" value="${esc(t.distance||'')}" placeholder="e.g. 1.5 km"></div>
+    <div class="form-group"><label class="form-label">Time</label><input class="form-input" id="mf_ttime" value="${esc(t.time||'')}" placeholder="e.g. 45 min"></div>
+  </div>
+  <div class="form-row">
+    <div class="form-group"><label class="form-label">Difficulty</label>
+      <select class="form-input" id="mf_tdiff">
+        <option${t.difficulty==='Easy'?' selected':''}>Easy</option>
+        <option${t.difficulty==='Easy–Moderate'?' selected':''}>Easy\u2013Moderate</option>
+        <option${t.difficulty==='Moderate'?' selected':''}>Moderate</option>
+      </select>
+    </div>
+    <div class="form-group"><label class="form-label">Surface</label><input class="form-input" id="mf_tsurf" value="${esc(t.surface||'')}" placeholder="Boardwalk, gravel..."></div>
+  </div>
+  <div class="form-group"><label class="form-label">Elevation</label><input class="form-input" id="mf_telev" value="${esc(t.elevation||'')}" placeholder="Flat, 30m gain..."></div>
+  <div class="form-group"><label class="form-label">Description</label><textarea class="form-input" id="mf_tdesc" style="min-height:70px">${esc(t.desc||'')}</textarea></div>
+  <div class="form-group"><label class="form-label">Senior Accessibility Notes</label><textarea class="form-input" id="mf_tsenior" style="min-height:80px">${esc(t.seniorNotes||'')}</textarea></div>
+  <div class="form-row">
+    <div class="form-group"><label class="form-label">Best Time</label><input class="form-input" id="mf_tbest" value="${esc(t.bestTime||'')}"></div>
+    <div class="form-group"><label class="form-label">Day Reference</label><input class="form-input" id="mf_tday" value="${esc(t.dayRef||'')}" placeholder="e.g. Day 3"></div>
+  </div>
+  <div class="form-row">
+    <div class="form-group"><label class="form-label">Latitude</label><input class="form-input" id="mf_tlat" value="${t.lat||''}"></div>
+    <div class="form-group"><label class="form-label">Longitude</label><input class="form-input" id="mf_tlng" value="${t.lng||''}"></div>
+  </div>
+  <button class="btn btn-primary btn-block" onclick="${onSubmitFn}">${submitLabel}</button>`;
+}
+
+function readTrailForm(){
+  return {
+    name:document.getElementById('mf_tname').value,
+    location:document.getElementById('mf_tloc').value,
+    distance:document.getElementById('mf_tdist').value,
+    time:document.getElementById('mf_ttime').value,
+    difficulty:document.getElementById('mf_tdiff').value,
+    surface:document.getElementById('mf_tsurf').value,
+    elevation:document.getElementById('mf_telev').value,
+    desc:document.getElementById('mf_tdesc').value,
+    seniorNotes:document.getElementById('mf_tsenior').value,
+    bestTime:document.getElementById('mf_tbest').value,
+    dayRef:document.getElementById('mf_tday').value,
+    lat:parseFloat(document.getElementById('mf_tlat').value)||0,
+    lng:parseFloat(document.getElementById('mf_tlng').value)||0
+  };
+}
+
+function addTrailModal(){
+  showModal('Add Trail / Walk', trailFormHTML(null,'Add Trail','submitAddTrail()'));
+}
+function submitAddTrail(){
+  const t=readTrailForm(); t.id=uid();
+  DATA.trails.push(t);
+  closeModal(); toast('Trail added'); markDirty(); render();
+}
+
+function editTrail(id){
+  const t=DATA.trails.find(x=>x.id===id);
+  if(!t)return;
+  showModal('Edit Trail', trailFormHTML(t,'Save Changes',`submitEditTrail('${id}')`));
+}
+function submitEditTrail(id){
+  const t=DATA.trails.find(x=>x.id===id);
+  if(!t)return;
+  Object.assign(t,readTrailForm());
+  closeModal(); toast('Trail updated'); markDirty(); render();
+}
+
+// ── CRITICS ─────────────────────────────────────────────────────────────────
+function renderCritics(){
+  const items=DATA.critics[state.criticCat]||[];
+  let h=`<div class="day-pills">
+    ${CATS.map(c=>`<button class="day-pill${state.criticCat===c?' active':''}" onclick="state.criticCat='${c}';renderCritics()">${CAT_LABELS[c]}</button>`).join('')}
+  </div>
+  <div class="card">
+    <div class="card-head" style="background:var(--accent-lt)">
+      <div style="font-weight:700;font-size:.95rem">${CAT_LABELS[state.criticCat]} — Critic's Picks (${items.length})</div>
+      <button class="btn btn-primary btn-sm" onclick="addCriticModal('${state.criticCat}')">+ Add</button>
+    </div>
+    ${items.map((it,idx)=>`<div class="cr-item">
+      <div class="cr-num">${idx+1}</div>
+      <div class="cr-body">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:4px">
+          <div><span class="cr-name">${esc(it.name)}</span><span class="cr-cat">${esc(it.cat)}</span>${it.price?` <span style="color:#16a34a;font-size:.78rem">${esc(it.price)}</span>`:''}</div>
+          <div class="tl-actions">
+            <button onclick="editCritic('${state.criticCat}','${it.id}')" title="Edit">✏️</button>
+            <button onclick="deleteCritic('${state.criticCat}','${it.id}')" title="Delete">🗑️</button>
+          </div>
+        </div>
+        <div class="cr-why">${esc(it.why)}</div>
+        <div class="cr-meta">
+          ${it.rating?`<span>⭐ ${it.rating}</span>`:''}
+          ${it.lat?mapLink(gUrl(it.lat,it.lng,it.pid),'📍 View on Map',''):''}
+        </div>
+      </div>
+    </div>`).join('')}
+  </div>`;
+  document.getElementById('sec-critics').innerHTML=h;
+}
+
+// ── MODIFY ──────────────────────────────────────────────────────────────────
+function renderModify(){
+  let h=`<div class="card"><div class="card-head">✏️ Modify Trip Data</div><div class="card-body">
+    <div class="form-group"><label class="form-label">What to modify</label>
+      <select class="form-input" id="modTarget" onchange="renderModify()">
+        <option value="itinerary">Itinerary (Day stops)</option>
+        <option value="trails">Trails & Walks</option>
+        <option value="critics">Critic's Picks</option>
+      </select>
+    </div>`;
+
+  const target=document.getElementById('modTarget')?.value||'itinerary';
+
+  if(target==='itinerary'){
+    h+=`<div class="form-group"><label class="form-label">Day</label>
+      <select class="form-input" id="modDay" onchange="renderModifyList()">
+        ${DATA.itinerary.map((d,i)=>`<option value="${i}">Day ${d.day}: ${d.date}</option>`).join('')}
+      </select>
+    </div>
+    <button class="btn btn-primary btn-block" style="margin-bottom:14px" onclick="addSegmentModal(parseInt(document.getElementById('modDay').value))">+ Add New Stop</button>
+    <div id="modList"></div>`;
+  } else if(target==='trails'){
+    h+=`<button class="btn btn-primary btn-block" style="margin-bottom:14px" onclick="addTrailModal()">+ Add New Trail</button>
+    <div id="modList"></div>`;
+  } else {
+    h+=`<div class="form-group"><label class="form-label">Category</label>
+      <select class="form-input" id="modCat" onchange="renderModifyList()">
+        ${CATS.map(c=>`<option value="${c}">${CAT_LABELS[c]}</option>`).join('')}
+      </select>
+    </div>
+    <button class="btn btn-primary btn-block" style="margin-bottom:14px" onclick="addCriticModal(document.getElementById('modCat').value)">+ Add New Pick</button>
+    <div id="modList"></div>`;
+  }
+  h+=`</div></div>`;
+  document.getElementById('sec-modify').innerHTML=h;
+  setTimeout(renderModifyList,0);
+}
+
+function renderModifyList(){
+  const target=document.getElementById('modTarget')?.value||'itinerary';
+  const el=document.getElementById('modList');
+  if(!el)return;
+
+  if(target==='itinerary'){
+    const di=parseInt(document.getElementById('modDay')?.value||0);
+    const segs=DATA.itinerary[di].segments;
+    el.innerHTML=segs.map(s=>`<div class="mod-item">
+      <div class="mod-item-info">
+        <div class="mod-item-title">${esc(s.time)} — ${esc(s.title)}</div>
+        <div class="mod-item-desc">${esc(s.desc).slice(0,90)}${s.desc.length>90?'...':''}</div>
+      </div>
+      <div class="mod-item-actions">
+        <button class="btn btn-secondary btn-sm" onclick="editSegment(${di},'${s.id}')">✏️ Edit</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteSegment(${di},'${s.id}')">🗑️</button>
+      </div>
+    </div>`).join('');
+  } else if(target==='trails'){
+    const trails=DATA.trails||[];
+    el.innerHTML=trails.map(t=>`<div class="mod-item">
+      <div class="mod-item-info">
+        <div class="mod-item-title">🥾 ${esc(t.name)} <span style="color:var(--muted);font-size:.75rem">(${esc(t.difficulty)})</span></div>
+        <div class="mod-item-desc">${esc(t.distance)} · ${esc(t.time)} · ${esc(t.location)}</div>
+      </div>
+      <div class="mod-item-actions">
+        <button class="btn btn-secondary btn-sm" onclick="editTrail('${t.id}')">✏️ Edit</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteTrail('${t.id}')">🗑️</button>
+      </div>
+    </div>`).join('');
+    if(trails.length===0) el.innerHTML='<div style="text-align:center;color:var(--muted);padding:20px;font-size:.85rem">No trails yet. Add one above.</div>';
+  } else {
+    const cat=document.getElementById('modCat')?.value||'dining';
+    const items=DATA.critics[cat]||[];
+    el.innerHTML=items.map(it=>`<div class="mod-item">
+      <div class="mod-item-info">
+        <div class="mod-item-title">${esc(it.name)} <span style="color:var(--muted);font-size:.78rem">(${esc(it.cat)})</span></div>
+        <div class="mod-item-desc">${esc(it.why)}</div>
+      </div>
+      <div class="mod-item-actions">
+        <button class="btn btn-secondary btn-sm" onclick="editCritic('${cat}','${it.id}')">✏️ Edit</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteCritic('${cat}','${it.id}')">🗑️</button>
+      </div>
+    </div>`).join('');
+  }
+}
+
+// ── Day Pills Helper ────────────────────────────────────────────────────────
+function dayPills(){
+  return `<div class="day-pills">${DATA.itinerary.map((d,i)=>`<button class="day-pill${state.selectedDay===i?' active':''}" onclick="state.selectedDay=${i};render()">Day ${d.day}</button>`).join('')}</div>`;
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// CRUD OPERATIONS
+// ════════════════════════════════════════════════════════════════════════════
+
+function deleteSegment(di,id){
+  if(!confirm('Delete this stop?'))return;
+  DATA.itinerary[di].segments=DATA.itinerary[di].segments.filter(s=>s.id!==id);
+  toast('Stop deleted');
+  markDirty();
+  render();
+}
+
+function deleteCritic(cat,id){
+  if(!confirm('Remove this pick?'))return;
+  DATA.critics[cat]=DATA.critics[cat].filter(c=>c.id!==id);
+  toast('Removed from list');
+  markDirty();
+  render();
+}
+
+// ── MODALS ──────────────────────────────────────────────────────────────────
+function closeModal(){ document.getElementById('modalContainer').innerHTML=''; }
+
+function segmentFormHTML(s,submitLabel,onSubmitFn){
+  s=s||{time:'',type:'poi',title:'',desc:'',lat:'',lng:''};
+  return `
+  <div class="form-row">
+    <div class="form-group"><label class="form-label">Time</label><input class="form-input" id="mf_time" value="${esc(s.time||'')}" placeholder="e.g. 10:00 AM"></div>
+    <div class="form-group"><label class="form-label">Type</label>
+      <select class="form-input" id="mf_type">${Object.entries(typeIcons).map(([k,v])=>`<option value="${k}"${s.type===k?' selected':''}>${v} ${k}</option>`).join('')}</select>
+    </div>
+  </div>
+  <div class="form-group"><label class="form-label">Title</label><input class="form-input" id="mf_title" value="${esc(s.title||'')}"></div>
+  <div class="form-group"><label class="form-label">Description</label><textarea class="form-input" id="mf_desc">${esc(s.desc||'')}</textarea></div>
+  <div class="form-row">
+    <div class="form-group"><label class="form-label">Latitude</label><input class="form-input" id="mf_lat" value="${s.lat||''}"></div>
+    <div class="form-group"><label class="form-label">Longitude</label><input class="form-input" id="mf_lng" value="${s.lng||''}"></div>
+  </div>
+  <button class="btn btn-primary btn-block" onclick="${onSubmitFn}">${submitLabel}</button>`;
+}
+
+function criticFormHTML(s,submitLabel,onSubmitFn){
+  s=s||{name:'',cat:'',why:'',rating:'',price:'',lat:'',lng:''};
+  return `
+  <div class="form-group"><label class="form-label">Name</label><input class="form-input" id="mf_name" value="${esc(s.name||'')}"></div>
+  <div class="form-row">
+    <div class="form-group"><label class="form-label">Category</label><input class="form-input" id="mf_cat" value="${esc(s.cat||'')}"></div>
+    <div class="form-group"><label class="form-label">Rating</label><input class="form-input" type="number" step="0.1" min="0" max="5" id="mf_rating" value="${s.rating||''}"></div>
+  </div>
+  <div class="form-group"><label class="form-label">Why Recommended</label><textarea class="form-input" id="mf_why">${esc(s.why||'')}</textarea></div>
+  <div class="form-row">
+    <div class="form-group"><label class="form-label">Price ($-$$$$)</label><input class="form-input" id="mf_price" value="${esc(s.price||'')}"></div>
+    <div class="form-group"><label class="form-label">Latitude</label><input class="form-input" id="mf_lat" value="${s.lat||''}"></div>
+  </div>
+  <div class="form-group"><label class="form-label">Longitude</label><input class="form-input" id="mf_lng" value="${s.lng||''}"></div>
+  <button class="btn btn-primary btn-block" onclick="${onSubmitFn}">${submitLabel}</button>`;
+}
+
+function showModal(title,body){
+  document.getElementById('modalContainer').innerHTML=`
+  <div class="modal-bg" onclick="closeModal()">
+    <div class="modal" onclick="event.stopPropagation()">
+      <div class="modal-head"><h3>${esc(title)}</h3><button class="modal-close" onclick="closeModal()">✕</button></div>
+      <div class="modal-body">${body}</div>
+    </div>
+  </div>`;
+}
+
+function addSegmentModal(di){
+  showModal('Add New Stop', segmentFormHTML(null,'Add Stop',`submitAddSegment(${di})`));
+}
+function submitAddSegment(di){
+  const s={id:uid(),time:document.getElementById('mf_time').value,type:document.getElementById('mf_type').value,
+    title:document.getElementById('mf_title').value,desc:document.getElementById('mf_desc').value,
+    lat:parseFloat(document.getElementById('mf_lat').value)||0,lng:parseFloat(document.getElementById('mf_lng').value)||0};
+  DATA.itinerary[di].segments.push(s);
+  closeModal(); toast('Stop added'); markDirty(); render();
+}
+
+function editSegment(di,id){
+  const s=DATA.itinerary[di].segments.find(x=>x.id===id);
+  if(!s)return;
+  showModal('Edit Stop', segmentFormHTML(s,'Save Changes',`submitEditSegment(${di},'${id}')`));
+}
+function submitEditSegment(di,id){
+  const s=DATA.itinerary[di].segments.find(x=>x.id===id);
+  if(!s)return;
+  s.time=document.getElementById('mf_time').value;
+  s.type=document.getElementById('mf_type').value;
+  s.title=document.getElementById('mf_title').value;
+  s.desc=document.getElementById('mf_desc').value;
+  s.lat=parseFloat(document.getElementById('mf_lat').value)||0;
+  s.lng=parseFloat(document.getElementById('mf_lng').value)||0;
+  closeModal(); toast('Stop updated'); markDirty(); render();
+}
+
+function addCriticModal(cat){
+  showModal('Add Critic\'s Pick', criticFormHTML(null,'Add Pick',`submitAddCritic('${cat}')`));
+}
+function submitAddCritic(cat){
+  const it={id:uid(),name:document.getElementById('mf_name').value,cat:document.getElementById('mf_cat').value,
+    why:document.getElementById('mf_why').value,rating:parseFloat(document.getElementById('mf_rating').value)||0,
+    price:document.getElementById('mf_price').value,
+    lat:parseFloat(document.getElementById('mf_lat').value)||0,lng:parseFloat(document.getElementById('mf_lng').value)||0};
+  DATA.critics[cat].push(it);
+  closeModal(); toast('Added to list'); markDirty(); render();
+}
+
+function editCritic(cat,id){
+  const it=(DATA.critics[cat]||[]).find(x=>x.id===id);
+  if(!it)return;
+  showModal('Edit Critic\'s Pick', criticFormHTML(it,'Save Changes',`submitEditCritic('${cat}','${id}')`));
+}
+function submitEditCritic(cat,id){
+  const it=(DATA.critics[cat]||[]).find(x=>x.id===id);
+  if(!it)return;
+  it.name=document.getElementById('mf_name').value;
+  it.cat=document.getElementById('mf_cat').value;
+  it.why=document.getElementById('mf_why').value;
+  it.rating=parseFloat(document.getElementById('mf_rating').value)||0;
+  it.price=document.getElementById('mf_price').value;
+  it.lat=parseFloat(document.getElementById('mf_lat').value)||0;
+  it.lng=parseFloat(document.getElementById('mf_lng').value)||0;
+  closeModal(); toast('Updated'); markDirty(); render();
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// CHANGE TRACKING & SAVE
+// ════════════════════════════════════════════════════════════════════════════
+let _dirty = false;
+
+function markDirty(){
+  _dirty = true;
+  const btn = document.getElementById('btnSave');
+  if(btn) btn.classList.add('has-changes');
+}
+
+function markClean(){
+  _dirty = false;
+  const btn = document.getElementById('btnSave');
+  if(btn){
+    btn.classList.remove('has-changes');
+    btn.classList.add('saved');
+    setTimeout(()=>btn.classList.remove('saved'),2000);
+  }
+}
+
+// ── SAVE HTML FILE ──────────────────────────────────────────────────────────
+function saveHTMLFile(){
+  // Serialize current DATA to formatted JSON
+  const dataJSON = JSON.stringify(DATA, null, 2);
+
+  // Get the full HTML source from the document
+  let src = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+
+  // Replace the DATA block between sentinels
+  const re = /\/\*DATA_START\*\/[\s\S]*?\/\*DATA_END\*\//;
+  if(re.test(src)){
+    src = src.replace(re, '/*DATA_START*/\nconst DATA = ' + dataJSON + ';\n/*DATA_END*/');
+  } else {
+    toast('Error: Could not locate data block');
+    return;
+  }
+
+  // Download
+  const blob = new Blob([src], {type:'text/html;charset=utf-8'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'Tofino_EV_Trip_Planner.html';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+
+  markClean();
+
+  // Show save banner
+  const banner = document.getElementById('saveBanner');
+  const ts = new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+  banner.textContent = '\u2705 Saved at ' + ts + '! Open the downloaded file to continue with your latest edits.';
+  banner.classList.add('show');
+  setTimeout(()=>banner.classList.remove('show'), 6000);
+
+  toast('HTML file saved with all edits!');
+}
+
+// ── Unsaved changes warning ──
+window.addEventListener('beforeunload', function(e){
+  if(_dirty){
+    e.preventDefault();
+    e.returnValue = 'You have unsaved changes. Save before leaving?';
+    return e.returnValue;
+  }
+});
+
+// ════════════════════════════════════════════════════════════════════════════
+// PDF GENERATION
+// ════════════════════════════════════════════════════════════════════════════
+function generatePDF(){
+  const {jsPDF}=window.jspdf;
+  const doc=new jsPDF({unit:'mm',format:'a4'});
+  const W=210,M=15,CW=W-2*M;
+  let y=20;
+
+  function checkPage(need){if(y+need>280){doc.addPage();y=20;}}
+  function heading(t){checkPage(14);doc.setFontSize(14);doc.setFont(undefined,'bold');doc.setTextColor(14,124,107);doc.text(t,M,y);y+=8;doc.setDrawColor(14,124,107);doc.line(M,y,W-M,y);y+=6;}
+  function subhead(t){checkPage(10);doc.setFontSize(10);doc.setFont(undefined,'bold');doc.setTextColor(40,40,40);doc.text(t,M,y);y+=6;}
+  function body(t){doc.setFontSize(9);doc.setFont(undefined,'normal');doc.setTextColor(80,80,80);const lines=doc.splitTextToSize(t,CW);checkPage(lines.length*4+2);doc.text(lines,M,y);y+=lines.length*4+2;}
+  function gap(n){y+=n||3;}
+
+  // Title page
+  doc.setFillColor(14,124,107);doc.rect(0,0,W,55,'F');
+  doc.setFontSize(22);doc.setFont(undefined,'bold');doc.setTextColor(255,255,255);
+  doc.text('Tofino EV Family Road Trip',M,28);
+  doc.setFontSize(11);doc.setFont(undefined,'normal');
+  doc.text('May 3-7, 2026  |  Richmond, BC to Tofino, BC  |  Family with Seniors',M,38);
+  doc.text('Pacific Sands Beach Resort  |  4 Nights',M,46);
+  y=65;
+
+  heading('FERRY BOOKINGS');
+  body('OUTBOUND: Horseshoe Bay \u2192 Departure Bay | May 3 @ 8:35 AM \u2192 10:15 AM (1h 40m)');
+  body('RETURN: Duke Point \u2192 Tsawwassen | May 7 @ 3:15 PM \u2192 5:15 PM (2h 00m)');gap();
+
+  heading('DINING RESERVATIONS');
+  body('\u2605 Wolf in the Fog — May 4, 2026 @ 7:15 PM');
+  body('\u2605 The Schooner Restaurant — May 6, 2026 @ 7:15 PM');gap();
+
+  heading('EV CHARGING STATIONS');
+  DATA.evCharging.forEach(s=>{
+    subhead(s.name);
+    body(s.address+' | '+s.network+' | '+(s.speed||'Level 2'));
+    body(s.note);gap(1);
+  });gap();
+
+  heading('ACCOMMODATION');
+  const a=DATA.trip.accommodation;
+  subhead(a.name);
+  body(a.address+' | Phone: '+a.phone+' | Rating: '+a.rating+'/5');
+  body('Check-in: '+a.checkIn+' | Check-out: '+a.checkOut+' ('+a.nights+' nights)');gap();
+
+  // Itinerary
+  DATA.itinerary.forEach(day=>{
+    heading('DAY '+day.day+': '+day.date+' \u2014 '+day.title);
+    day.segments.forEach(s=>{
+      subhead(s.time+'  '+s.title);
+      body(s.desc);
+      if(s.pid) body('Map: '+gUrl(s.lat,s.lng,s.pid));
+      gap(1);
+    });gap();
+  });
+
+  // Critics
+  CATS.forEach(c=>{
+    heading("CRITIC'S PICK: "+CAT_LABELS[c]);
+    (DATA.critics[c]||[]).forEach((it,i)=>{
+      subhead((i+1)+'. '+it.name+' ('+it.cat+')'+(it.price?' — '+it.price:''));
+      body(it.why+(it.rating?' | Rating: '+it.rating+'/5':''));
+      if(it.pid) body('Map: '+gUrl(it.lat,it.lng,it.pid));
+      gap(1);
+    });gap();
+  });
+
+  // Trails
+  heading('TRAILS & WALKS — Senior Guide');
+  (DATA.trails||[]).forEach((t,i)=>{
+    subhead((i+1)+'. '+t.name+' ('+t.difficulty+')');
+    body(t.distance+' | '+t.time+' | Surface: '+t.surface);
+    body(t.desc);
+    body('SENIOR NOTES: '+t.seniorNotes);
+    if(t.bestTime) body('Best time: '+t.bestTime);
+    if(t.pid) body('Map: '+gUrl(t.lat,t.lng,t.pid));
+    gap(2);
+  });
+
+  // Footer on last page
+  doc.setFontSize(8);doc.setTextColor(150,150,150);
+  doc.text('Produced by D. Chan in 2026 | Generated '+new Date().toLocaleDateString(),M,285);
+
+  doc.save('Tofino_EV_Trip_May2026.pdf');
+  toast('PDF downloaded!');
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// INIT
+// ════════════════════════════════════════════════════════════════════════════
+sortAllItineraries();
+render();
+</script>
+</body>
+</html>
